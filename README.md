@@ -34,14 +34,18 @@ MNote is also a learning project for practicing **AI Agentic Coding and Developm
 
 | Version | Focus |
 | --- | --- |
-| v0.1 | Basic Notepad — create, open, edit, save, counts, shortcuts |
-| v0.2 | Tabs & File Management — tabs, file explorer, drag & drop, recent files, auto-save |
+| v0.1 | ✅ Basic Notepad — create, open, edit, save, counts, shortcuts |
+| v0.2 | ✅ Tabs & File Management — tabs, file explorer, drag & drop, recent files, auto-save |
 | v0.3 | Search & Productivity — find/replace, go to line, bookmarks, command palette |
 | v0.4 | Themes & Personalization — themes, fonts, editor appearance |
 | v0.5 | Markdown — editing, live preview, split view, export |
 | v0.6 | Developer Features — syntax highlighting, code folding, indentation |
 | v0.7 | Workspace & Recovery — sessions, crash recovery, backups, snippets |
 | v1.0 | Polished Notepad Pro — production-ready release |
+| v1.1.0 | Image Support — view-only image preview |
+| v1.1.1 | PDF Support — read-only PDF viewing |
+| v1.1.2 | Document Support — view and edit .docx files |
+| v1.1.3 | Excel Support — view and edit .xlsx files |
 
 See [docs/VERSION_ROADMAP.md](docs/VERSION_ROADMAP.md) for the detailed, version-by-version roadmap.
 

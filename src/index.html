@@ -11,26 +11,76 @@
     <div id="app">
       <header id="toolbar">
         <div class="toolbar-group">
-          <button id="btn-new" type="button" title="New (Ctrl+N)">New</button>
-          <button id="btn-open" type="button" title="Open (Ctrl+O)">Open</button>
+          <button id="btn-new" type="button" title="New tab (Ctrl+T)">New</button>
+          <button id="btn-open" type="button" title="Open file (Ctrl+O)">Open</button>
           <button id="btn-save" type="button" title="Save (Ctrl+S)">Save</button>
           <button id="btn-save-as" type="button" title="Save As (Ctrl+Shift+S)">
             Save As
           </button>
         </div>
-        <div class="toolbar-title">
-          <span id="document-title">Untitled</span>
-          <span id="dirty-indicator" title="Unsaved changes" hidden>•</span>
+        <div class="toolbar-divider"></div>
+        <button id="btn-explorer" type="button" title="Toggle file explorer">Explorer</button>
+        <div class="toolbar-recent">
+          <button id="btn-recent" type="button" title="Recent files">Recent</button>
+          <div id="recent-menu" class="menu"></div>
+        </div>
+        <div class="toolbar-settings">
+          <button id="btn-settings" type="button" title="Settings">Settings</button>
+          <div id="settings-menu" class="menu">
+            <div class="menu-item setting-row">
+              <span class="setting-label">Auto-save</span>
+              <label class="switch">
+                <input type="checkbox" id="autosave-toggle" checked />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+            <div class="menu-item setting-row">
+              <span class="setting-label">Wrap text</span>
+              <label class="switch">
+                <input type="checkbox" id="wrap-toggle" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+            <div class="menu-item setting-row">
+              <span class="setting-label">Show trailing spaces</span>
+              <label class="switch">
+                <input type="checkbox" id="show-spaces-toggle" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main id="editor"></main>
+      <nav id="tabbar">
+        <div id="tabs"></div>
+        <button id="btn-new-tab" type="button" title="New tab (Ctrl+T)">+</button>
+      </nav>
+
+      <div id="main-area">
+        <aside id="explorer" class="collapsed">
+          <div id="explorer-header">
+            <button id="btn-explorer-up" type="button" title="Up one level" disabled>&#x2191; Up</button>
+            <button id="btn-explorer-folder" type="button" title="Choose folder">Open Folder</button>
+            <button id="btn-explorer-refresh" type="button" title="Refresh" disabled>&#x21BB;</button>
+          </div>
+          <div id="explorer-path" title="">No folder open</div>
+          <div id="explorer-list"></div>
+        </aside>
+        <main id="editor"></main>
+      </div>
 
       <footer id="statusbar">
         <span id="status-line">1 line</span>
         <span id="status-words">0 words</span>
         <span id="status-chars">0 chars</span>
         <span id="status-file">—</span>
+        <div class="status-zoom">
+          <button id="btn-zoom-out" type="button" title="Zoom out (Ctrl+-)">−</button>
+          <span id="zoom-value">100%</span>
+          <button id="btn-zoom-in" type="button" title="Zoom in (Ctrl++)">+</button>
+          <button id="btn-zoom-reset" type="button" title="Reset zoom (Ctrl+0)">Reset</button>
+        </div>
       </footer>
     </div>
 

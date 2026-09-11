@@ -17,6 +17,8 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ## v0.1 — Basic Notepad
 
+**Status:** ✅ Implemented
+
 **Goal:** Build the core text editing experience.
 
 **Features**
@@ -35,6 +37,8 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 ---
 
 ## v0.2 — Tabs & File Management
+
+**Status:** ✅ Implemented
 
 **Goal:** Make MNote practical for working with multiple files.
 
@@ -175,6 +179,52 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 - Final documentation
 - Release packaging
 - Production testing
+
+---
+
+## v1.1.0 — Image Support
+
+**Goal:** View image files directly inside MNote.
+
+**Features**
+
+- Image file support — view only
+- Common image formats preview
+
+---
+
+## v1.1.1 — PDF Support
+
+**Goal:** View PDF documents without leaving MNote.
+
+**Features**
+
+- PDF support — view
+- Read-only PDF viewing
+
+---
+
+## v1.1.2 — Document Support
+
+**Goal:** View and do basic editing of document files.
+
+**Features**
+
+- Word document (.docx) support — view and basic editing
+- Rich text preview
+- Basic document formatting
+
+---
+
+## v1.1.3 — Excel Support
+
+**Goal:** View and do basic editing of spreadsheet files.
+
+**Features**
+
+- Excel (.xlsx) support — view and basic editing
+- CSV enhanced editing
+- Simple data display
 
 ---
 
