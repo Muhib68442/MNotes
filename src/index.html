@@ -2,38 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri App</title>
-    <script type="module" src="/main.js" defer></script>
+    <title>MNotes</title>
+    <link rel="stylesheet" href="styles.css" />
   </head>
 
   <body>
-    <main class="container">
-      <h1>Welcome to Tauri</h1>
+    <div id="app">
+      <header id="toolbar">
+        <div class="toolbar-group">
+          <button id="btn-new" type="button" title="New (Ctrl+N)">New</button>
+          <button id="btn-open" type="button" title="Open (Ctrl+O)">Open</button>
+          <button id="btn-save" type="button" title="Save (Ctrl+S)">Save</button>
+          <button id="btn-save-as" type="button" title="Save As (Ctrl+Shift+S)">
+            Save As
+          </button>
+        </div>
+        <div class="toolbar-title">
+          <span id="document-title">Untitled</span>
+          <span id="dirty-indicator" title="Unsaved changes" hidden>•</span>
+        </div>
+      </header>
 
-      <div class="row">
-        <a href="https://tauri.app" target="_blank">
-          <img src="/assets/tauri.svg" class="logo tauri" alt="Tauri logo" />
-        </a>
-        <a
-          href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"
-          target="_blank"
-        >
-          <img
-            src="/assets/javascript.svg"
-            class="logo vanilla"
-            alt="JavaScript logo"
-          />
-        </a>
-      </div>
-      <p>Click on the Tauri logo to learn more about the framework</p>
+      <main id="editor"></main>
 
-      <form class="row" id="greet-form">
-        <input id="greet-input" placeholder="Enter a name..." />
-        <button type="submit">Greet</button>
-      </form>
-      <p id="greet-msg"></p>
-    </main>
+      <footer id="statusbar">
+        <span id="status-line">1 line</span>
+        <span id="status-words">0 words</span>
+        <span id="status-chars">0 chars</span>
+        <span id="status-file">—</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/main.js"></script>
   </body>
 </html>

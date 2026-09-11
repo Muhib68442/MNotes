@@ -1,16 +1,18 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "mnote",
+  "productName": "MNotes",
   "version": "0.1.0",
   "identifier": "com.muhib.mnote",
   "build": {
-    "frontendDist": "../src"
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
   },
   "app": {
-    "withGlobalTauri": true,
     "windows": [
       {
-        "title": "mnote",
+        "title": "MNotes",
         "width": 800,
         "height": 600
       }
