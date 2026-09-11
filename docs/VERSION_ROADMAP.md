@@ -59,6 +59,8 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ## v0.3 — Search & Productivity
 
+**Status:** ✅ Implemented
+
 **Goal:** Improve navigation and editing efficiency.
 
 **Features**
@@ -66,11 +68,12 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 - Find
 - Replace
 - Find next / previous
-- Go to Line
-- Bookmarks
-- Command Palette
+- Go to Line (Ctrl+G)
+- Bookmarks (Ctrl+F2 / F2 / Shift+F2)
+- Command Palette (Ctrl+Shift+P)
 - Productivity shortcuts
-- Improved keyboard navigation
+- Help — Keyboard Shortcuts reference
+- About MNotes
 
 ---
 

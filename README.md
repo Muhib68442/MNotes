@@ -36,7 +36,7 @@ MNote is also a learning project for practicing **AI Agentic Coding and Developm
 | --- | --- |
 | v0.1 | ✅ Basic Notepad — create, open, edit, save, counts, shortcuts |
 | v0.2 | ✅ Tabs & File Management — tabs, file explorer, drag & drop, recent files, auto-save |
-| v0.3 | Search & Productivity — find/replace, go to line, bookmarks, command palette |
+| v0.3 | ✅ Search & Productivity — find/replace, go to line, bookmarks, command palette |
 | v0.4 | Themes & Personalization — themes, fonts, editor appearance |
 | v0.5 | Markdown — editing, live preview, split view, export |
 | v0.6 | Developer Features — syntax highlighting, code folding, indentation |
