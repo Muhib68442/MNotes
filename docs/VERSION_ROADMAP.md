@@ -1,0 +1,215 @@
+# 🚀 MNote — Version Roadmap
+
+This document is the single source of truth for MNote's planned features and version scope.
+
+The roadmap is progressive. Each version builds on the previous one, and features may be adjusted during development based on technical decisions, usability, and project requirements.
+
+---
+
+## Dependency Timeline
+
+| Dependency | Introduced | Purpose |
+| --- | --- | --- |
+| CodeMirror 6 | v0.1 | Core editor engine |
+| SQLite | v0.2 | Recent files, settings, workspace/session persistence |
+
+---
+
+## v0.1 — Basic Notepad
+
+**Goal:** Build the core text editing experience.
+
+**Features**
+
+- Create new document
+- Open text files
+- Edit text
+- Save
+- Save As
+- Unsaved-change detection
+- Word count
+- Character count
+- Line count
+- Basic keyboard shortcuts
+
+---
+
+## v0.2 — Tabs & File Management
+
+**Goal:** Make MNote practical for working with multiple files.
+
+**Features**
+
+- Multiple tabs
+- New tab
+- Close tab
+- Switch between tabs
+- File explorer
+- Open files from explorer
+- Drag & drop files
+- Recent files
+- Auto-save
+- File management improvements
+
+---
+
+## v0.3 — Search & Productivity
+
+**Goal:** Improve navigation and editing efficiency.
+
+**Features**
+
+- Find
+- Replace
+- Find next / previous
+- Go to Line
+- Bookmarks
+- Command Palette
+- Productivity shortcuts
+- Improved keyboard navigation
+
+---
+
+## v0.4 — Themes & Personalization
+
+**Goal:** Allow users to customize the MNote experience.
+
+**Features**
+
+- Light theme
+- Dark theme
+- System theme
+- Custom accent color
+- Custom editor background
+- Font family
+- Font size
+- Font weight
+- Line height
+- Letter spacing
+- Tab size
+- Word wrap
+- Cursor customization
+- Editor appearance settings
+
+---
+
+## v0.5 — Markdown
+
+**Goal:** Turn MNote into a capable Markdown editor.
+
+**Features**
+
+- Markdown file support
+- Markdown syntax highlighting
+- Markdown preview
+- Split editor / preview
+- Headings
+- Lists
+- Links
+- Images
+- Tables
+- Code blocks
+- Task lists
+- Blockquotes
+- Markdown toolbar
+- Export options
+
+---
+
+## v0.6 — Developer Features
+
+**Goal:** Make MNote useful for developers.
+
+**Features**
+
+- Syntax highlighting
+- JSON support
+- HTML support
+- CSS support
+- JavaScript support
+- PHP support
+- Bracket matching
+- Auto indentation
+- Indentation guides
+- Code folding
+- Developer-oriented editor settings
+
+---
+
+## v0.7 — Workspace & Recovery
+
+**Goal:** Make MNote reliable for long-term work.
+
+**Features**
+
+- Workspaces
+- Workspace-specific files
+- Session restore
+- Restore previous tabs
+- Crash recovery
+- Unsaved document recovery
+- Automatic backup
+- Manual backup
+- Snippets
+- Settings profiles
+
+---
+
+## v1.0 — Polished Notepad Pro
+
+**Goal:** Deliver a stable, polished, and production-ready version of MNote.
+
+**Features**
+
+- Refined UI/UX
+- Consistent design system
+- Performance optimization
+- Startup optimization
+- Accessibility improvements
+- Complete settings system
+- Stable file handling
+- Error handling improvements
+- Recovery improvements
+- Security hardening (CSP for production)
+- Keyboard shortcut system
+- Final documentation
+- Release packaging
+- Production testing
+
+---
+
+## 🔮 Future Ideas
+
+Features below are not part of the current roadmap and may be considered after v1.0.
+
+- Plugin system
+- Cloud sync
+- Cross-device synchronization
+- Custom themes marketplace
+- Advanced text transformation tools
+- AI-assisted writing
+- Git integration
+- Terminal integration
+- Extensions
+- Mobile version
+- macOS / Linux support
+
+---
+
+## 📌 Roadmap Principles
+
+1. **Build the foundation first.**
+2. **Keep each version independently usable.**
+3. **Avoid unnecessary complexity early.**
+4. **Validate features before expanding the scope.**
+5. **Technical decisions can change as the project evolves.**
+6. **A feature is considered complete only after implementation, testing, and review.**
+
+### Definition of Done
+
+A version or feature is counted as done only when:
+
+- The frontend UI/UX is implemented.
+- The underlying logic (Rust/frontend) is implemented and wired to the UI.
+- Behavior is verified through manual or automated testing.
+- The implementation has been reviewed and any issues resolved.
