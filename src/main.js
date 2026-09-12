@@ -48,6 +48,231 @@ const AUTO_SAVE_DELAY_MS = 1200;
 
 const INDENT = "    ";
 
+/* ---------- Theme system ---------- */
+
+const CSS_VAR_MAP = {
+  toolbarBg: "--toolbar-bg",
+  statusbarBg: "--statusbar-bg",
+  tabbarBg: "--tabbar-bg",
+  surface: "--surface",
+  surfaceHover: "--surface-hover",
+  border: "--border",
+  text: "--text",
+  textMuted: "--text-muted",
+  accent: "--accent",
+  dirty: "--dirty",
+  editorBg: "--editor-bg",
+  tabActiveBg: "--tab-active-bg",
+  btnActiveBg: "--btn-active-bg",
+  editorFg: "--editor-fg",
+  gutterBg: "--gutter-bg",
+  gutterFg: "--gutter-fg",
+  activeLine: "--active-line",
+  selection: "--selection",
+};
+
+const MODE_CHROME = {
+  light: {
+    toolbarBg: "#f7f7f7",
+    statusbarBg: "#f7f7f7",
+    tabbarBg: "#fbfbfb",
+    surface: "#ffffff",
+    surfaceHover: "#ececec",
+    border: "#d4d4d4",
+    text: "#1f1f1f",
+    textMuted: "#6a6a6a",
+    accent: "#396cd8",
+    dirty: "#d97706",
+    editorBg: "#ffffff",
+    tabActiveBg: "#e9effa",
+    btnActiveBg: "#d6d6d6",
+    editorFg: "#1f1f1f",
+    gutterBg: "#f0f0f0",
+    gutterFg: "#999999",
+    activeLine: "#f2f6ff",
+    selection: "#add6ff",
+  },
+  dark: {
+    toolbarBg: "#1e1e1e",
+    statusbarBg: "#1e1e1e",
+    tabbarBg: "#252526",
+    surface: "#2d2d30",
+    surfaceHover: "#3a3a3d",
+    border: "#404045",
+    text: "#e0e0e0",
+    textMuted: "#8a8a8a",
+    accent: "#4f8cff",
+    dirty: "#f0a030",
+    editorBg: "#1e1e1e",
+    tabActiveBg: "#2a3a55",
+    btnActiveBg: "#3a3a3d",
+    editorFg: "#d4d4d4",
+    gutterBg: "#212121",
+    gutterFg: "#6a6a6a",
+    activeLine: "#2a2a2a",
+    selection: "#264f78",
+  },
+};
+
+const THEME_PRESETS = {
+  "classic-light": {
+    label: "Classic Light",
+    mode: "light",
+    accent: "#396cd8",
+    colors: {},
+  },
+  "classic-dark": {
+    label: "Classic Dark",
+    mode: "dark",
+    accent: "#4f8cff",
+    colors: {},
+  },
+  ocean: {
+    label: "Deep Ocean",
+    mode: "dark",
+    accent: "#38bdf8",
+    colors: {
+      toolbarBg: "#0d1117",
+      statusbarBg: "#0d1117",
+      tabbarBg: "#161b22",
+      surface: "#161b22",
+      surfaceHover: "#1c2333",
+      border: "#30363d",
+      text: "#e6edf3",
+      textMuted: "#7d8590",
+      dirty: "#f0a030",
+      editorBg: "#0d1117",
+      btnActiveBg: "#21262d",
+      editorFg: "#e6edf3",
+      gutterBg: "#0d1117",
+      gutterFg: "#484f58",
+      activeLine: "#161b22",
+      selection: "#264f78",
+    },
+  },
+  midnight: {
+    label: "Midnight",
+    mode: "dark",
+    accent: "#a78bfa",
+    colors: {
+      toolbarBg: "#1a1625",
+      statusbarBg: "#1a1625",
+      tabbarBg: "#221e30",
+      surface: "#221e30",
+      surfaceHover: "#2d2845",
+      border: "#3a3550",
+      text: "#e8e6f0",
+      textMuted: "#8a869e",
+      dirty: "#f0a030",
+      editorBg: "#171325",
+      btnActiveBg: "#2d2845",
+      editorFg: "#e2e0f0",
+      gutterBg: "#171325",
+      gutterFg: "#5a5670",
+      activeLine: "#221e30",
+      selection: "#3b2f60",
+    },
+  },
+  forest: {
+    label: "Forest",
+    mode: "dark",
+    accent: "#34d399",
+    colors: {
+      toolbarBg: "#111a14",
+      statusbarBg: "#111a14",
+      tabbarBg: "#172018",
+      surface: "#172018",
+      surfaceHover: "#1f2d22",
+      border: "#2a3a2e",
+      text: "#e0f0e4",
+      textMuted: "#7a9a80",
+      dirty: "#f0a030",
+      editorBg: "#101914",
+      btnActiveBg: "#1f2d22",
+      editorFg: "#d8f0dc",
+      gutterBg: "#101914",
+      gutterFg: "#45654b",
+      activeLine: "#172018",
+      selection: "#1f4030",
+    },
+  },
+  sunset: {
+    label: "Sunset",
+    mode: "light",
+    accent: "#f97316",
+    colors: {
+      toolbarBg: "#f9f5f0",
+      statusbarBg: "#f9f5f0",
+      tabbarBg: "#fdfaf7",
+      surface: "#ffffff",
+      surfaceHover: "#f0ebe4",
+      border: "#ddd5c8",
+      text: "#2a2218",
+      textMuted: "#7a6e5e",
+      dirty: "#dc2626",
+      editorBg: "#fffcf8",
+      btnActiveBg: "#e8ddd0",
+      editorFg: "#2a2218",
+      gutterBg: "#f6f0e8",
+      gutterFg: "#a09480",
+      activeLine: "#fdf6ee",
+      selection: "#fddcb0",
+    },
+  },
+  contrast: {
+    label: "High Contrast",
+    mode: "light",
+    accent: "#d32f2f",
+    colors: {
+      toolbarBg: "#ffffff",
+      statusbarBg: "#ffffff",
+      tabbarBg: "#ffffff",
+      surface: "#ffffff",
+      surfaceHover: "#e8e8e8",
+      border: "#000000",
+      text: "#000000",
+      textMuted: "#4a4a4a",
+      dirty: "#ff6600",
+      editorBg: "#ffffff",
+      btnActiveBg: "#c8c8c8",
+      editorFg: "#000000",
+      gutterBg: "#f0f0f0",
+      gutterFg: "#4a4a4a",
+      activeLine: "#fff8e0",
+      selection: "#b3d7ff",
+    },
+  },
+};
+
+const ACCENT_SWATCHES = [
+  "#396cd8",
+  "#4f8cff",
+  "#38bdf8",
+  "#a78bfa",
+  "#ec4899",
+  "#d32f2f",
+  "#f97316",
+  "#eab308",
+  "#34d399",
+  "#10b981",
+];
+
+function hexToRgb(hex) {
+  let h = (hex || "").replace("#", "");
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  const num = parseInt(h, 16) || 0;
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function blendColors(aHex, bHex, t) {
+  const a = hexToRgb(aHex);
+  const b = hexToRgb(bHex);
+  const r = Math.round(a.r * t + b.r * (1 - t));
+  const g = Math.round(a.g * t + b.g * (1 - t));
+  const bl = Math.round(a.b * t + b.b * (1 - t));
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
 const editorTheme = EditorView.theme(
   {
     ".cm-selectionBackground": {
@@ -273,11 +498,168 @@ function hookSearchPanelClose(view) {
   );
 }
 
+/* ---------- Minimap ---------- */
+
+function setMinimapVisibility(save) {
+  if (showMinimap) showMinimapPanel();
+  else hideMinimapPanel();
+  if (save) saveSettings();
+}
+
+let minimapClosingTimer = 0;
+
+function showMinimapPanel() {
+  if (minimapClosingTimer) {
+    clearTimeout(minimapClosingTimer);
+    minimapClosingTimer = 0;
+  }
+  minimapEl.classList.remove("minimap-closing");
+  minimapEl.classList.remove("hidden");
+  scheduleMinimap();
+}
+
+function hideMinimapPanel() {
+  if (minimapClosingTimer || minimapEl.classList.contains("hidden")) return;
+  minimapEl.classList.add("minimap-closing");
+  minimapClosingTimer = setTimeout(() => {
+    minimapClosingTimer = 0;
+    minimapEl.classList.add("hidden");
+    minimapEl.classList.remove("minimap-closing");
+  }, 150);
+}
+
+function setShowMinimap(value) {
+  showMinimap = value === true;
+minimapToggle.checked = showMinimap;
+zenMode = settings.zenMode === true;
+zenToggle.checked = zenMode;
+if (zenMode) {
+  document.body.classList.add("zen-mode");
+  setTimeout(() => appWindow.setFullscreen(true).catch(() => {}), 0);
+}
+  setMinimapVisibility(true);
+}
+
+let minimapRaf = 0;
+let minimapDragging = false;
+
+function scheduleMinimap() {
+  if (!showMinimap || !view) return;
+  if (minimapRaf) cancelAnimationFrame(minimapRaf);
+  minimapRaf = requestAnimationFrame(drawMinimap);
+}
+
+function cssVar(name, fallback) {
+  const v = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  return v || fallback;
+}
+
+function drawMinimap() {
+  minimapRaf = 0;
+  if (!showMinimap || !view || !minimapEl || !minimapCanvas) return;
+  const w = minimapEl.clientWidth;
+  const h = minimapEl.clientHeight;
+  if (w <= 0 || h <= 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (minimapCanvas.width !== Math.round(w * dpr)) minimapCanvas.width = Math.round(w * dpr);
+  if (minimapCanvas.height !== Math.round(h * dpr)) minimapCanvas.height = Math.round(h * dpr);
+  const ctx = minimapCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = cssVar("--editor-bg", "#ffffff");
+  ctx.fillRect(0, 0, w, h);
+
+  const doc = view.state.doc;
+  const n = doc.lines;
+  if (n === 0) return;
+  const accent = cssVar("--accent", "#396cd8");
+  const fg = cssVar("--gutter-fg", "#858585");
+  const pad = 4;
+  const avail = h - pad * 2;
+  const baseFont = 10;
+  const lh = baseFont * 1.5;
+  const scale = Math.min(1, avail / (n * lh));
+  const fs = Math.max(baseFont * scale, 2);
+  ctx.font = `${fs}px Consolas, "Cascadia Mono", "Courier New", monospace`;
+  ctx.textBaseline = "top";
+
+  const step = Math.max(1, Math.ceil(n / 2000));
+  ctx.fillStyle = fg;
+  for (let i = 0; i < n; i += step) {
+    const y = pad + i * lh * scale;
+    if (y > h) break;
+    ctx.fillText(doc.line(i + 1).text, pad, y, w - pad * 2);
+  }
+
+  const scroller = view.scrollDOM;
+  const scrollH = scroller.scrollHeight;
+  const viewH = scroller.clientHeight;
+  const scrollTop = scroller.scrollTop;
+  if (scrollH > viewH) {
+    const top = pad + (scrollTop / scrollH) * avail;
+    const rectH = Math.max((viewH / scrollH) * avail, 14);
+    ctx.fillStyle = `${accent}26`;
+    ctx.fillRect(0, top, w, rectH);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, top, w - 1, rectH);
+  }
+}
+
+function minimapScrollTo(clientY) {
+  if (!view) return;
+  const scroller = view.scrollDOM;
+  const rect = minimapEl.getBoundingClientRect();
+  const h = rect.height;
+  const avail = h - 8;
+  const frac = Math.min(1, Math.max(0, (clientY - rect.top - 4) / avail));
+  scroller.scrollTop = frac * (scroller.scrollHeight - scroller.clientHeight);
+  scheduleMinimap();
+}
+
+function hookMinimap(view) {
+  const el = minimapEl;
+  if (!el) return;
+  el.addEventListener("pointerdown", (e) => {
+    if (!showMinimap) return;
+    e.preventDefault();
+    minimapDragging = true;
+    minimapScrollTo(e.clientY);
+    if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!minimapDragging || !showMinimap) return;
+    minimapScrollTo(e.clientY);
+  });
+  const endDrag = () => {
+    minimapDragging = false;
+  };
+  el.addEventListener("pointerup", endDrag);
+  el.addEventListener("pointercancel", endDrag);
+  const scroller = view.scrollDOM;
+  scroller.addEventListener("scroll", () => scheduleMinimap(), { passive: true });
+}
+
+const minimapPlugin = ViewPlugin.fromClass(
+  class {
+    constructor(pluginView) {
+      this.view = pluginView;
+    }
+    update(u) {
+      scheduleMinimap();
+    }
+    destroy() {}
+  },
+);
+
 const editorExtensions = [
   basicSetup,
   editorTheme,
   searchPanelTheme,
   searchCountPlugin,
+  minimapPlugin,
   indentUnit.of(INDENT),
   EditorState.tabSize.of(4),
   Prec.highest(
@@ -336,6 +718,7 @@ const editorExtensions = [
       updateCounts();
       updateTitle();
       scheduleAutosave(tab);
+      scheduleUntitledPersist(tab);
     }
   }),
 ];
@@ -349,6 +732,8 @@ const recentMenuEl = document.querySelector("#recent-menu");
 const settingsMenuEl = document.querySelector("#settings-menu");
 const helpMenuEl = document.querySelector("#help-menu");
 const explorerEl = document.querySelector("#explorer");
+const minimapEl = document.querySelector("#minimap");
+const minimapCanvas = document.querySelector("#minimap-canvas");
 const explorerPathEl = document.querySelector("#explorer-path");
 const explorerListEl = document.querySelector("#explorer-list");
 const btnExplorerUp = document.querySelector("#btn-explorer-up");
@@ -356,6 +741,8 @@ const btnExplorerRefresh = document.querySelector("#btn-explorer-refresh");
 const autoSaveToggle = document.querySelector("#autosave-toggle");
 const wrapToggle = document.querySelector("#wrap-toggle");
 const showSpacesToggle = document.querySelector("#show-spaces-toggle");
+const minimapToggle = document.querySelector("#minimap-toggle");
+const zenToggle = document.querySelector("#zen-toggle");
 const zoomValueEl = document.querySelector("#zoom-value");
 const btnZoomOut = document.querySelector("#btn-zoom-out");
 const btnZoomIn = document.querySelector("#btn-zoom-in");
@@ -369,6 +756,13 @@ let view = null;
 let autoSaveEnabled = true;
 let wrapText = false;
 let showSpaces = false;
+let showMinimap = false;
+let zenMode = false;
+let themePresetId = "classic-light";
+let themeMode = "light";
+let customColors = {};
+let customBasePresetId = "classic-light";
+let systemThemeQuery = null;
 let zoom = 1;
 let recentFiles = [];
 let currentDir = null;
@@ -403,6 +797,7 @@ function saveSettings() {
       scrollLeft: t.scrollLeft ?? 0,
     };
   }
+  const activeTab = getActiveTab();
   try {
     localStorage.setItem(
       SETTINGS_KEY,
@@ -410,11 +805,23 @@ function saveSettings() {
         autoSave: autoSaveEnabled,
         wrapText,
         showSpaces,
+        minimap: showMinimap,
+        zenMode,
+        theme: {
+          presetId: themePresetId,
+          mode: themeMode,
+          custom: customColors,
+          basePresetId: customBasePresetId,
+        },
         zoom,
         folder: currentDir,
         explorerOpen: !explorerEl.classList.contains("collapsed"),
         openTabs: tabs.map((t) => t.path).filter(Boolean),
         activePath: getActiveTab()?.path ?? null,
+        activeKey: activeTab?.path ?? (activeTab ? `u:${activeTab.unsavedId}` : null),
+        unsavedTabs: tabs
+          .filter((t) => !t.path && t.state.doc.length > 0)
+          .map((t) => ({ id: t.unsavedId, title: t.title, tmpPath: t.tmpPath })),
         bookmarks: Object.fromEntries(
           tabs.filter((t) => t.path).map((t) => [t.path, t.bookmarks]),
         ),
@@ -431,6 +838,21 @@ const clampZoom = (z) => Math.min(2, Math.max(0.5, Math.round(z * 10) / 10));
 function applyZoom() {
   document.documentElement.style.setProperty("--editor-zoom", String(zoom));
   zoomValueEl.textContent = `${Math.round(zoom * 100)}%`;
+  scheduleMinimap();
+}
+
+async function setZenMode(value, save = true) {
+  zenMode = !!value;
+  document.body.classList.toggle("zen-mode", zenMode);
+  zenToggle.checked = zenMode;
+  try {
+    await appWindow.setFullscreen(zenMode);
+  } catch {
+    // ignore
+  }
+  if (view) view.requestMeasure?.();
+  if (zenMode) scheduleMinimap();
+  if (save) saveSettings();
 }
 
 function zoomBy(delta) {
@@ -449,10 +871,29 @@ const settings = loadSettings();
 autoSaveEnabled = settings.autoSave !== false;
 wrapText = settings.wrapText === true;
 showSpaces = settings.showSpaces === true;
+showMinimap = settings.minimap === true;
+themePresetId =
+  settings.theme?.presetId && THEME_PRESETS[settings.theme.presetId]
+    ? settings.theme.presetId
+    : "classic-light";
+themeMode =
+  settings.theme?.mode ??
+  (THEME_PRESETS[themePresetId]?.mode ?? "light");
+customColors = settings.theme?.custom ?? {};
+customBasePresetId =
+  settings.theme?.basePresetId &&
+  THEME_PRESETS[settings.theme.basePresetId]
+    ? settings.theme.basePresetId
+    : themePresetId === "custom"
+      ? "classic-light"
+      : themePresetId;
 zoom = clampZoom(settings.zoom ?? 1);
 autoSaveToggle.checked = autoSaveEnabled;
 wrapToggle.checked = wrapText;
 showSpacesToggle.checked = showSpaces;
+minimapToggle.checked = showMinimap;
+applyThemeFromState();
+setMinimapVisibility(false);
 applyZoom();
 if (settings.explorerOpen === true) {
   explorerEl.classList.remove("collapsed");
@@ -479,11 +920,20 @@ function createState(content, extraExtensions = []) {
   });
 }
 
-function createTab({ path = null, title = null, content = "", bookmarks = [] } = {}) {
+function createTab({
+  path = null,
+  title = null,
+  content = "",
+  bookmarks = [],
+  unsavedId = null,
+  tmpPath = null,
+} = {}) {
   const spacesCompartment = new Compartment();
   const wrapCompartment = new Compartment();
   const tab = {
     id: nextId++,
+    unsavedId: unsavedId || (path ? null : `u-${nextId}-${Date.now().toString(36)}`),
+    tmpPath,
     path,
     title: title ?? (path ? baseName(path) : "Untitled"),
     savedContent: content,
@@ -496,11 +946,13 @@ function createTab({ path = null, title = null, content = "", bookmarks = [] } =
       ...bookmarksExtension,
     ]),
     autosaveTimer: null,
+    untitledTimer: null,
   };
   tabs.push(tab);
   if (!view) {
     view = new EditorView({ state: tab.state, parent: document.querySelector("#editor") });
     hookSearchPanelClose(view);
+    hookMinimap(view);
   }
   activateTab(tab.id);
   renderTabs();
@@ -529,6 +981,13 @@ function activateTab(id) {
   saveSettings();
 }
 
+function deleteUnsavedSession(tab) {
+  if (!tab?.tmpPath) return;
+  const { tmpPath, unsavedId } = tab;
+  tab.tmpPath = null;
+  invoke("delete_unsaved_text", { id: unsavedId }).catch(() => {});
+}
+
 async function closeTab(id) {
   const tab = tabs.find((t) => t.id === id);
   if (!tab) return;
@@ -540,6 +999,8 @@ async function closeTab(id) {
     }
   }
   clearTimeout(tab.autosaveTimer);
+  clearTimeout(tab.untitledTimer);
+  if (!tab.path) deleteUnsavedSession(tab);
   const idx = tabs.indexOf(tab);
   tabs.splice(idx, 1);
   if (tabs.length === 0) {
@@ -658,6 +1119,28 @@ function flushAutosave(tab) {
   }
 }
 
+async function persistUntitledTab(tab) {
+  if (!tab || tab.path) return;
+  clearTimeout(tab.untitledTimer);
+  const content = tab.state.doc.toString();
+  if (!content) {
+    if (tab.tmpPath) deleteUnsavedSession(tab);
+    return;
+  }
+  if (tab.tmpPath) {
+    await invoke("write_text_file", { path: tab.tmpPath, content }).catch(() => {});
+  } else {
+    tab.tmpPath = await invoke("save_unsaved_text", { id: tab.unsavedId, content }).catch(() => null);
+  }
+  saveSettings();
+}
+
+function scheduleUntitledPersist(tab) {
+  if (tab.path) return;
+  clearTimeout(tab.untitledTimer);
+  tab.untitledTimer = setTimeout(() => persistUntitledTab(tab), AUTO_SAVE_DELAY_MS);
+}
+
 async function autosave(tab) {
   if (!tab.path || !isDirty(tab)) return;
   const content = tab.state.doc.toString();
@@ -704,6 +1187,7 @@ async function openFilesFromDialog() {
 
 async function saveToPath(tab, path) {
   clearTimeout(tab.autosaveTimer);
+  clearTimeout(tab.untitledTimer);
   const content = tab.state.doc.toString();
   try {
     await invoke("write_text_file", { path, content });
@@ -714,6 +1198,7 @@ async function saveToPath(tab, path) {
   tab.path = path;
   tab.title = baseName(path);
   tab.savedContent = content;
+  deleteUnsavedSession(tab);
   invoke("add_recent_file", { path }).catch(() => {});
   renderTabs();
   updateCounts();
@@ -892,6 +1377,93 @@ function setWrapText(enabled) {
   }
 }
 
+/* ---------- Theme ---------- */
+
+function resolveThemeMode(mode) {
+  if (mode === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+  return mode === "dark" ? "dark" : "light";
+}
+
+function getCurrentPalette() {
+  const pid =
+    themePresetId === "custom" ? customBasePresetId : themePresetId;
+  const preset = THEME_PRESETS[pid] ?? THEME_PRESETS["classic-light"];
+  const resolved = resolveThemeMode(themeMode);
+  const palette = { ...MODE_CHROME[resolved] };
+  if (resolved === preset.mode) {
+    Object.assign(palette, preset.colors);
+  }
+  palette.accent = preset.accent;
+  Object.assign(palette, customColors);
+  palette.tabActiveBg = blendColors(palette.accent, palette.tabbarBg, 0.22);
+  return palette;
+}
+
+function applyThemeFromState() {
+  const resolved = resolveThemeMode(themeMode);
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = resolved;
+  const palette = getCurrentPalette();
+  for (const [key, varName] of Object.entries(CSS_VAR_MAP)) {
+    if (palette[key] != null) {
+      document.documentElement.style.setProperty(varName, palette[key]);
+    }
+  }
+  if (systemThemeQuery) {
+    systemThemeQuery.onchange = null;
+    systemThemeQuery = null;
+  }
+  if (themeMode === "system") {
+    systemThemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    systemThemeQuery.onchange = () => applyThemeFromState();
+  }
+  scheduleMinimap();
+}
+
+function setThemePreset(presetId) {
+  if (!THEME_PRESETS[presetId]) return;
+  themePresetId = presetId;
+  themeMode = THEME_PRESETS[presetId].mode;
+  customColors = {};
+  customBasePresetId = presetId;
+  applyThemeFromState();
+  saveSettings();
+  updatePersonalizeUI();
+}
+
+function setThemeMode(mode) {
+  themeMode = mode === "dark" || mode === "system" ? mode : "light";
+  applyThemeFromState();
+  saveSettings();
+  updatePersonalizeUI();
+}
+
+function setCustomColor(key, value) {
+  if (!CSS_VAR_MAP[key]) return;
+  if (themePresetId !== "custom") {
+    customBasePresetId = themePresetId;
+    themePresetId = "custom";
+  }
+  customColors[key] = value;
+  applyThemeFromState();
+  saveSettings();
+  updatePersonalizeUI();
+}
+
+function resetTheme() {
+  themePresetId = "classic-light";
+  themeMode = "light";
+  customColors = {};
+  customBasePresetId = "classic-light";
+  applyThemeFromState();
+  saveSettings();
+  updatePersonalizeUI();
+}
+
 /* ---------- File explorer ---------- */
 
 async function chooseFolder() {
@@ -1023,15 +1595,16 @@ function showGoToLine() {
   cancel.className = "dialog-btn";
   cancel.textContent = "Cancel";
   const close = (jump) => {
-    overlay.remove();
-    document.removeEventListener("keydown", onKey, true);
-    if (jump) {
-      const num = parseInt(input.value, 10);
-      if (Number.isFinite(num)) jumpToLine(num);
-      else view.focus();
-    } else {
-      view.focus();
-    }
+    animateCloseAndRemove(overlay, () => {
+      document.removeEventListener("keydown", onKey, true);
+      if (jump) {
+        const num = parseInt(input.value, 10);
+        if (Number.isFinite(num)) jumpToLine(num);
+        else view.focus();
+      } else {
+        view.focus();
+      }
+    });
   };
   const onKey = (e) => {
     if (e.key === "Escape") {
@@ -1272,6 +1845,23 @@ function toggleCommandPalette() {
 
 /* ---------- Shortcuts & About ---------- */
 
+function animateCloseAndRemove(overlay, afterRemove) {
+  if (!overlay) {
+    afterRemove?.();
+    return;
+  }
+  if (overlay.classList.contains("closing")) {
+    afterRemove?.();
+    return;
+  }
+  overlay.classList.add("closing");
+  overlay.querySelectorAll(".dialog-box").forEach((b) => b.classList.add("closing"));
+  setTimeout(() => {
+    overlay.remove();
+    afterRemove?.();
+  }, 170);
+}
+
 function showModal(title, bodyBuilder, opts = {}) {
   const overlay = document.createElement("div");
   overlay.className = "dialog-overlay";
@@ -1286,15 +1876,16 @@ function showModal(title, bodyBuilder, opts = {}) {
   bodyBuilder(box);
   const actions = document.createElement("div");
   actions.className = "dialog-actions";
-  const close = () => {
-    overlay.remove();
-    document.removeEventListener("keydown", onKey, true);
-  };
   const onKey = (e) => {
     if (e.key === "Escape") {
       e.stopPropagation();
       close();
     }
+  };
+  const close = () => {
+    animateCloseAndRemove(overlay, () => {
+      document.removeEventListener("keydown", onKey, true);
+    });
   };
   const ok = document.createElement("button");
   ok.type = "button";
@@ -1359,6 +1950,230 @@ function showAbout() {
   }, { noTitle: true });
 }
 
+/* ---------- Personalize ---------- */
+
+let personalizeUI = null;
+
+function showPersonalize() {
+  if (personalizeUI) return;
+  const overlay = document.createElement("div");
+  overlay.className = "dialog-overlay";
+  const box = document.createElement("div");
+  box.className = "dialog-box personalize-dialog";
+  const close = () => {
+    animateCloseAndRemove(overlay, () => {
+      document.removeEventListener("keydown", onKey, true);
+      personalizeUI = null;
+    });
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    }
+  };
+  document.addEventListener("keydown", onKey, true);
+
+  const palette = getCurrentPalette();
+
+  const previewSection = document.createElement("div");
+  previewSection.className = "personalize-section personalize-preview";
+  previewSection.innerHTML = `
+    <div class="personalize-title">Preview</div>
+    <div class="preview-box">
+      <div class="preview-toolbar">
+        <div class="preview-btn"></div>
+        <span class="preview-title">MNotes</span>
+        <div class="preview-spacer"></div>
+        <div class="preview-ghost"></div>
+      </div>
+      <div class="preview-tabbar">
+        <div class="preview-tab">notes.txt</div>
+        <div class="preview-tab active">readme.md</div>
+        <div class="preview-tab">todo.txt</div>
+      </div>
+      <div class="preview-editor">
+        <div class="preview-gutter">
+          <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div>
+        </div>
+        <div class="preview-content">
+          <div class="preview-line active">function hello() {</div>
+          <div class="preview-line">  const name = "MNotes";</div>
+          <div class="preview-line"><span class="preview-sel">if (ok)</span> {</div>
+          <div class="preview-line">    greet(name);</div>
+          <div class="preview-line">  }</div>
+          <div class="preview-line">}</div>
+          <div class="preview-line"></div>
+          <div class="preview-line">// personalization is live</div>
+        </div>
+      </div>
+    </div>
+  `;
+  box.appendChild(previewSection);
+
+  const presetsSection = document.createElement("div");
+  presetsSection.className = "personalize-section";
+  const presetsTitle = document.createElement("div");
+  presetsTitle.className = "personalize-title";
+  presetsTitle.textContent = "Theme Presets";
+  presetsSection.appendChild(presetsTitle);
+  const presetsGrid = document.createElement("div");
+  presetsGrid.className = "presets-grid";
+  for (const [id, preset] of Object.entries(THEME_PRESETS)) {
+    const card = document.createElement("div");
+    card.className =
+      "preset-card" + (themePresetId === id ? " selected" : "");
+    card.dataset.presetId = id;
+    const pp = {
+      ...MODE_CHROME[preset.mode],
+      ...preset.colors,
+      accent: preset.accent,
+    };
+    card.innerHTML = `
+      <div class="preset-preview">
+        <div class="preset-preview-toolbar" style="background:${pp.toolbarBg};border-bottom:1px solid ${pp.border}"></div>
+        <div class="preset-preview-body">
+          <div class="preset-preview-gutter" style="background:${pp.gutterBg}"></div>
+          <div class="preset-preview-content" style="background:${pp.editorBg}">
+            <div class="preset-preview-accent" style="background:${pp.accent}"></div>
+          </div>
+        </div>
+      </div>
+      <div class="preset-label">${preset.label}</div>
+    `;
+    card.addEventListener("click", () => setThemePreset(id));
+    presetsGrid.appendChild(card);
+  }
+  presetsSection.appendChild(presetsGrid);
+  box.appendChild(presetsSection);
+
+  const modeSection = document.createElement("div");
+  modeSection.className = "personalize-section";
+  const modeTitle = document.createElement("div");
+  modeTitle.className = "personalize-title";
+  modeTitle.textContent = "Mode";
+  modeSection.appendChild(modeTitle);
+  const modeRow = document.createElement("div");
+  modeRow.className = "mode-segment";
+  for (const mode of ["light", "dark", "system"]) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mode-btn" + (themeMode === mode ? " active" : "");
+    btn.dataset.mode = mode;
+    btn.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+    btn.addEventListener("click", () => setThemeMode(mode));
+    modeRow.appendChild(btn);
+  }
+  modeSection.appendChild(modeRow);
+  box.appendChild(modeSection);
+
+  const accentSection = document.createElement("div");
+  accentSection.className = "personalize-section";
+  const accentTitle = document.createElement("div");
+  accentTitle.className = "personalize-title";
+  accentTitle.textContent = "Accent Color";
+  accentSection.appendChild(accentTitle);
+  const accentRow = document.createElement("div");
+  accentRow.className = "accent-swatches";
+  for (const color of ACCENT_SWATCHES) {
+    const swatch = document.createElement("button");
+    swatch.type = "button";
+    swatch.className =
+      "accent-swatch" + (palette.accent === color ? " selected" : "");
+    swatch.dataset.color = color;
+    swatch.style.background = color;
+    swatch.title = color;
+    swatch.addEventListener("click", () => setCustomColor("accent", color));
+    accentRow.appendChild(swatch);
+  }
+  const accentPicker = document.createElement("input");
+  accentPicker.type = "color";
+  accentPicker.className = "accent-picker";
+  accentPicker.value = palette.accent;
+  accentPicker.title = "Custom accent color";
+  accentPicker.addEventListener("input", (e) =>
+    setCustomColor("accent", e.target.value),
+  );
+  accentRow.appendChild(accentPicker);
+  accentSection.appendChild(accentRow);
+  box.appendChild(accentSection);
+
+  const customSection = document.createElement("div");
+  customSection.className = "personalize-section";
+  const customTitle = document.createElement("div");
+  customTitle.className = "personalize-title";
+  customTitle.textContent = "Custom Colors";
+  customSection.appendChild(customTitle);
+  const customRows = [
+    { label: "Editor Background", key: "editorBg" },
+    { label: "Editor Text", key: "editorFg" },
+    { label: "Selection", key: "selection" },
+    { label: "Line Highlight", key: "activeLine" },
+  ];
+  for (const { label, key } of customRows) {
+    const row = document.createElement("div");
+    row.className = "color-row";
+    const lbl = document.createElement("span");
+    lbl.textContent = label;
+    row.appendChild(lbl);
+    const input = document.createElement("input");
+    input.type = "color";
+    input.className = "color-picker";
+    input.dataset.colorKey = key;
+    input.value = palette[key];
+    input.title = label;
+    input.addEventListener("input", (e) => setCustomColor(key, e.target.value));
+    row.appendChild(input);
+    customSection.appendChild(row);
+  }
+  box.appendChild(customSection);
+
+  const actions = document.createElement("div");
+  actions.className = "dialog-actions personalize-actions";
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "reset-btn";
+  reset.textContent = "Reset to default";
+  reset.addEventListener("click", resetTheme);
+  actions.appendChild(reset);
+  const done = document.createElement("button");
+  done.type = "button";
+  done.className = "dialog-btn primary";
+  done.textContent = "Done";
+  done.addEventListener("click", close);
+  actions.appendChild(done);
+  box.appendChild(actions);
+
+  overlay.appendChild(box);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+  document.body.appendChild(overlay);
+  done.focus();
+
+  personalizeUI = { overlay, box, reset };
+}
+
+function updatePersonalizeUI() {
+  if (!personalizeUI) return;
+  const palette = getCurrentPalette();
+  const root = personalizeUI.overlay;
+  root.querySelectorAll(".preset-card").forEach((card) => {
+    card.classList.toggle("selected", card.dataset.presetId === themePresetId);
+  });
+  root.querySelectorAll(".mode-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === themeMode);
+  });
+  root.querySelectorAll(".accent-swatch").forEach((sw) => {
+    sw.classList.toggle("selected", sw.dataset.color === palette.accent);
+  });
+  const accentPicker = root.querySelector(".accent-picker");
+  if (accentPicker) accentPicker.value = palette.accent;
+  root.querySelectorAll("[data-color-key]").forEach((input) => {
+    input.value = palette[input.dataset.colorKey];
+  });
+}
+
 /* ---------- Session restore ---------- */
 
 async function restoreSession() {
@@ -1370,7 +2185,7 @@ async function restoreSession() {
     await refreshExplorer();
   }
   const paths = Array.isArray(s.openTabs) ? s.openTabs : [];
-  if (paths.length === 0) {
+  if (paths.length === 0 && !Array.isArray(s.unsavedTabs)) {
     createTab();
     return;
   }
@@ -1396,10 +2211,38 @@ async function restoreSession() {
       setTabBookmarks(opened, savedBookmarks[p]);
     }
   }
-  const active = s.activePath ? tabs.find((t) => t.path === s.activePath) : null;
-  if (active) {
-    activateTab(active.id);
+  const unsavedEntries = Array.isArray(s.unsavedTabs) ? s.unsavedTabs : [];
+  for (const u of unsavedEntries) {
+    if (!u || !u.id || !u.tmpPath) continue;
+    if (tabs.some((t) => t.unsavedId === u.id)) continue;
+    let content = "";
+    try {
+      content = await invoke("read_text_file", { path: u.tmpPath });
+    } catch {
+      continue;
+    }
+    const untitled = createTab({
+      path: null,
+      title: u.title || "Untitled",
+      content,
+      unsavedId: u.id,
+      tmpPath: u.tmpPath,
+    });
+    untitled.savedContent = "";
   }
+  if (tabs.length === 0) createTab();
+  let active = null;
+  const key = s.activeKey;
+  if (key) {
+    active = key.startsWith("u:")
+      ? tabs.find((t) => t.unsavedId === key.slice(2))
+      : tabs.find((t) => t.path === key);
+  }
+  if (!active && s.activePath) {
+    active = tabs.find((t) => t.path === s.activePath);
+  }
+  if (!active) active = tabs[tabs.length - 1] ?? null;
+  if (active) activateTab(active.id);
 }
 
 /* ---------- Drag & drop ---------- */
@@ -1412,26 +2255,31 @@ webview.onDragDropEvent((event) => {
   }
 });
 
-/* ---------- Window close guard ---------- */
+/* ---------- Window close ---------- */
 
 appWindow.onCloseRequested(async (event) => {
-  saveSettings();
-  const dirtyTabs = tabs.filter((t) => isDirty(t));
-  if (dirtyTabs.length === 0) return;
-  const action = await showUnsavedDialog(
-    dirtyTabs.length === 1 ? dirtyTabs[0].title : null,
-  );
-  if (action === "cancel") {
-    event.preventDefault();
-    return;
-  }
-  if (action === "save") {
-    for (const t of dirtyTabs) {
-      if (!(await saveTab(t))) {
-        event.preventDefault();
-        return;
+  event.preventDefault();
+  try {
+    for (const t of tabs) {
+      if (t.path && isDirty(t) && autoSaveEnabled) {
+        if (t.autosaveTimer) clearTimeout(t.autosaveTimer);
+        await autosave(t);
       }
     }
+    for (const t of tabs) {
+      if (!t.path) {
+        await persistUntitledTab(t);
+      }
+    }
+    saveSettings();
+  } finally {
+    appWindow.destroy();
+  }
+});
+
+window.addEventListener("pagehide", () => {
+  for (const t of tabs) {
+    if (!t.path) persistUntitledTab(t);
   }
 });
 
@@ -1466,9 +2314,10 @@ function showAppDialog({ title, message: text, buttons }) {
     const actions = document.createElement("div");
     actions.className = "dialog-actions";
     const close = (value) => {
-      overlay.remove();
-      document.removeEventListener("keydown", onKey, true);
-      resolve(value);
+      animateCloseAndRemove(overlay, () => {
+        document.removeEventListener("keydown", onKey, true);
+        resolve(value);
+      });
     };
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -1498,6 +2347,11 @@ function showAppDialog({ title, message: text, buttons }) {
 /* ---------- Shortcuts ---------- */
 
 window.addEventListener("keydown", (event) => {
+  if (event.key === "F11") {
+    event.preventDefault();
+    setZenMode(!zenMode);
+    return;
+  }
   const mod = event.ctrlKey || event.metaKey;
   if (!mod) return;
   const key = event.key.toLowerCase();
@@ -1578,6 +2432,10 @@ btnZoomOut.addEventListener("click", () => zoomBy(-0.1));
 btnZoomIn.addEventListener("click", () => zoomBy(0.1));
 btnZoomReset.addEventListener("click", resetZoom);
 settingsMenuEl.addEventListener("click", (e) => e.stopPropagation());
+document.querySelector("#settings-personalize").addEventListener("click", () => {
+  closeMenu(settingsMenuEl);
+  showPersonalize();
+});
 helpMenuEl.addEventListener("click", (e) => e.stopPropagation());
 document.addEventListener("click", () => {
   closeMenu(recentMenuEl);
@@ -1599,6 +2457,12 @@ wrapToggle.addEventListener("change", () => {
 });
 showSpacesToggle.addEventListener("change", () => {
   setShowSpaces(showSpacesToggle.checked);
+});
+minimapToggle.addEventListener("change", () => {
+  setShowMinimap(minimapToggle.checked);
+});
+zenToggle.addEventListener("change", () => {
+  setZenMode(zenToggle.checked);
 });
 
 restoreSession();

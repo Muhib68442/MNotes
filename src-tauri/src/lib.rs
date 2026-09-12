@@ -6,6 +6,20 @@ use std::path::Path;
 use std::sync::Mutex;
 use tauri::{Manager, State};
 
+fn sanitize_unsaved_id(id: &str) -> String {
+    id.chars()
+        .map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+        .collect()
+}
+
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    if path.is_empty() || !Path::new(&path).exists() {
+        return Err("File not found".to_string());
+    }
+    fs::read_to_string(&path).map_err(|e| format!("Could not read file: {e}"))
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct FileEntry {
@@ -27,16 +41,35 @@ struct AppState {
 }
 
 #[tauri::command]
-fn read_text_file(path: String) -> Result<String, String> {
-    if path.is_empty() || !Path::new(&path).exists() {
-        return Err("File not found".to_string());
-    }
-    fs::read_to_string(&path).map_err(|e| format!("Could not read file: {e}"))
+fn write_text_file(path: String, content: String) -> Result<(), String> {
+    fs::write(&path, content).map_err(|e| format!("Could not save file: {e}"))
 }
 
 #[tauri::command]
-fn write_text_file(path: String, content: String) -> Result<(), String> {
-    fs::write(&path, content).map_err(|e| format!("Could not save file: {e}"))
+fn save_unsaved_text(app: tauri::AppHandle, id: String, content: String) -> Result<String, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Could not resolve app data directory: {e}"))?
+        .join("unsaved");
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not create unsaved directory: {e}"))?;
+    let path = dir.join(format!("{}.txt", sanitize_unsaved_id(&id)));
+    fs::write(&path, content).map_err(|e| format!("Could not save unsaved note: {e}"))?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn delete_unsaved_text(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Could not resolve app data directory: {e}"))?
+        .join("unsaved");
+    let path = dir.join(format!("{}.txt", sanitize_unsaved_id(&id)));
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| format!("Could not delete unsaved note: {e}"))?;
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -136,6 +169,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_text_file,
             write_text_file,
+            save_unsaved_text,
+            delete_unsaved_text,
             rename_path,
             list_directory,
             get_recent_files,

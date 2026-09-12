@@ -79,24 +79,22 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ## v0.4 — Themes & Personalization
 
+**Status:** ✅ Implemented
+
 **Goal:** Allow users to customize the MNote experience.
 
 **Features**
 
-- Light theme
-- Dark theme
-- System theme
+- Light / Dark / System themes (live OS detection)
+- Theme presets (Classic, Ocean, Midnight, Forest, Sunset, Contrast)
 - Custom accent color
-- Custom editor background
-- Font family
-- Font size
-- Font weight
-- Line height
-- Letter spacing
-- Tab size
-- Word wrap
-- Cursor customization
-- Editor appearance settings
+- Custom editor colors (background, text, selection, line highlight)
+- Personalize popup with live preview
+- Zen Mode (F11 fullscreen, distraction-free)
+- Minimap
+- Word wrap toggle
+- Unsaved untitled-tab session persistence
+- Dialog open/close transitions
 
 ---
 

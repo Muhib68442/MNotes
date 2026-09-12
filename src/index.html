@@ -60,6 +60,24 @@
                 <span class="switch-track"><span class="switch-thumb"></span></span>
               </label>
             </div>
+            <div class="menu-item setting-row">
+              <span class="setting-label">Minimap</span>
+              <label class="switch">
+                <input type="checkbox" id="minimap-toggle" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+            <div class="menu-item setting-row">
+              <span class="setting-label">Zen Mode</span>
+              <label class="switch">
+                <input type="checkbox" id="zen-toggle" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+            <div class="menu-item menu-action" id="settings-personalize">
+              <span class="setting-label">Personalize</span>
+              <span class="setting-arrow">&#x203A;</span>
+            </div>
           </div>
         </div>
       </header>
@@ -80,6 +98,9 @@
           <div id="explorer-list"></div>
         </aside>
         <main id="editor"></main>
+        <aside id="minimap" class="hidden">
+          <canvas id="minimap-canvas"></canvas>
+        </aside>
       </div>
 
       <footer id="statusbar">
