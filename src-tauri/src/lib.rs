@@ -1,6 +1,7 @@
 mod db;
 
 use db::{RecentFile, RecentFilesDb};
+use base64::Engine;
 use std::fs;
 use std::path::Path;
 use std::sync::Mutex;
@@ -18,6 +19,32 @@ fn read_text_file(path: String) -> Result<String, String> {
         return Err("File not found".to_string());
     }
     fs::read_to_string(&path).map_err(|e| format!("Could not read file: {e}"))
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileTimestamps {
+    modified_ms: u64,
+    size: u64,
+}
+
+#[tauri::command]
+fn file_metadata(path: String) -> Result<Option<FileTimestamps>, String> {
+    let meta = match fs::metadata(&path) {
+        Ok(m) => m,
+        Err(_) => return Ok(None),
+    };
+    use std::time::SystemTime;
+    let modified_ms = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    Ok(Some(FileTimestamps {
+        modified_ms,
+        size: meta.len(),
+    }))
 }
 
 #[derive(serde::Serialize)]
@@ -45,6 +72,32 @@ fn write_text_file(path: String, content: String) -> Result<(), String> {
     fs::write(&path, content).map_err(|e| format!("Could not save file: {e}"))
 }
 
+fn image_mime(ext: Option<&str>) -> Option<&'static str> {
+    match ext {
+        Some("png") => Some("image/png"),
+        Some("jpg") | Some("jpeg") => Some("image/jpeg"),
+        Some("gif") => Some("image/gif"),
+        Some("webp") => Some("image/webp"),
+        Some("bmp") => Some("image/bmp"),
+        Some("ico") => Some("image/x-icon"),
+        Some("svg") => Some("image/svg+xml"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+fn image_data_url(path: String) -> Result<String, String> {
+    let ext = Path::new(&path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase());
+    let mime = image_mime(ext.as_deref())
+        .ok_or_else(|| "Unsupported image type".to_string())?;
+    let bytes = fs::read(&path).map_err(|e| format!("Could not read image: {e}"))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(format!("data:{mime};base64,{b64}"))
+}
+
 #[tauri::command]
 fn save_unsaved_text(app: tauri::AppHandle, id: String, content: String) -> Result<String, String> {
     let dir = app
@@ -70,6 +123,38 @@ fn delete_unsaved_text(app: tauri::AppHandle, id: String) -> Result<(), String> 
         fs::remove_file(&path).map_err(|e| format!("Could not delete unsaved note: {e}"))?;
     }
     Ok(())
+}
+
+#[tauri::command]
+fn create_file(parent: String, name: String) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("Filename cannot be empty".to_string());
+    }
+    let dir = Path::new(&parent);
+    if !dir.is_dir() {
+        return Err("Not a directory".to_string());
+    }
+    let mut candidate = dir.join(name);
+    let mut n = 2;
+    while candidate.exists() {
+        candidate = dir.join(format!("{name} ({n})"));
+        n += 1;
+    }
+    fs::write(&candidate, "").map_err(|e| format!("Could not create file: {e}"))?;
+    Ok(candidate.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn delete_file(path: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    if target.is_dir() {
+        return Err("Cannot delete a directory".to_string());
+    }
+    if !target.exists() {
+        return Err("File not found".to_string());
+    }
+    fs::remove_file(target).map_err(|e| format!("Could not delete file: {e}"))
 }
 
 #[tauri::command]
@@ -168,10 +253,14 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             read_text_file,
+            file_metadata,
             write_text_file,
+            image_data_url,
             save_unsaved_text,
             delete_unsaved_text,
             rename_path,
+            create_file,
+            delete_file,
             list_directory,
             get_recent_files,
             add_recent_file,

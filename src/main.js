@@ -23,7 +23,11 @@ import {
   findPrevious,
   getSearchQuery,
 } from "@codemirror/search";
-import { indentUnit } from "@codemirror/language";
+import { indentUnit, foldGutter, foldKeymap } from "@codemirror/language";
+import { markdown as markdownLang } from "@codemirror/lang-markdown";
+import { json as jsonLang } from "@codemirror/lang-json";
+import MarkdownIt from "markdown-it";
+import taskLists from "markdown-it-task-lists";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -33,8 +37,9 @@ import {
   message,
 } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import appLogo from "./assets/logo.png";
 
-const APP_VERSION = "0.3.0";
+const APP_VERSION = "0.6.0";
 
 const appWindow = getCurrentWindow();
 const webview = getCurrentWebview();
@@ -48,6 +53,38 @@ const AUTO_SAVE_DELAY_MS = 1200;
 
 const INDENT = "    ";
 
+const MD_EXTENSIONS = new Set(["md", "markdown", "mdown", "mkd"]);
+const isMarkdownPath = (p) =>
+  p && MD_EXTENSIONS.has(p.split(".").pop().toLowerCase());
+
+const JSON_EXTENSIONS = new Set(["json", "jsonc", "geojson"]);
+const isJsonPath = (p) =>
+  p && JSON_EXTENSIONS.has(p.split(".").pop().toLowerCase());
+
+const escapeHtml = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+
+const dirname = (p) => {
+  const i = Math.max(p.lastIndexOf("\\"), p.lastIndexOf("/"));
+  return i === -1 ? "" : p.slice(0, i);
+};
+
+const joinPath = (dir, name) => dir + "\\" + name;
+
+const mdRenderer = new MarkdownIt({
+  html: false,
+  linkify: true,
+  breaks: false,
+  highlight(code, lang) {
+    const cls = lang ? ` class="language-${escapeHtml(lang.trim())}"` : "";
+    return `<pre><code${cls}>${escapeHtml(code)}</code></pre>`;
+  },
+}).use(taskLists, { enabled: true, label: true, className: "task-list-item" });
+
 /* ---------- Theme system ---------- */
 
 const CSS_VAR_MAP = {
@@ -56,6 +93,7 @@ const CSS_VAR_MAP = {
   tabbarBg: "--tabbar-bg",
   surface: "--surface",
   surfaceHover: "--surface-hover",
+  surfaceDim: "--surface-dim",
   border: "--border",
   text: "--text",
   textMuted: "--text-muted",
@@ -78,6 +116,7 @@ const MODE_CHROME = {
     tabbarBg: "#fbfbfb",
     surface: "#ffffff",
     surfaceHover: "#ececec",
+    surfaceDim: "#f3f3f3",
     border: "#d4d4d4",
     text: "#1f1f1f",
     textMuted: "#6a6a6a",
@@ -98,6 +137,7 @@ const MODE_CHROME = {
     tabbarBg: "#252526",
     surface: "#2d2d30",
     surfaceHover: "#3a3a3d",
+    surfaceDim: "#262626",
     border: "#404045",
     text: "#e0e0e0",
     textMuted: "#8a8a8a",
@@ -332,6 +372,18 @@ const bookmarksExtension = [
   lineNumberMarkers.compute([bookmarksField], (state) =>
     state.field(bookmarksField),
   ),
+  EditorView.domEventHandlers({
+    mousedown(event, v) {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return false;
+      const lineNumEl = target.closest(".cm-lineNumbers .cm-gutterElement");
+      if (!lineNumEl) return false;
+      event.preventDefault();
+      const number = parseInt(lineNumEl.textContent, 10);
+      if (Number.isFinite(number) && number >= 1) toggleBookmarkAt(number);
+      return true;
+    },
+  }),
 ];
 
 /* ---------- Search panel styling & match count ---------- */
@@ -405,14 +457,25 @@ const searchPanelTheme = EditorView.theme({
     position: "absolute",
     top: "6px",
     right: "6px",
-    background: "transparent",
-    border: "none",
-    color: "var(--text-muted)",
+    width: "28px",
+    height: "28px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "var(--surface-hover)",
+    border: "1px solid var(--border)",
+    borderRadius: "6px",
+    color: "var(--text)",
     fontSize: "16px",
+    lineHeight: "1",
+    padding: "0",
     cursor: "pointer",
+    fontFamily: "inherit",
   },
   "& .cm-panel.cm-search [name=close]:hover": {
-    color: "var(--text)",
+    background: "var(--accent)",
+    color: "#ffffff",
+    borderColor: "var(--accent)",
   },
   "& .cm-search-count": {
     fontSize: "11px",
@@ -531,6 +594,7 @@ function hideMinimapPanel() {
 function setShowMinimap(value) {
   showMinimap = value === true;
 minimapToggle.checked = showMinimap;
+previewOpen = settings.preview === true;
 zenMode = settings.zenMode === true;
 zenToggle.checked = zenMode;
 if (zenMode) {
@@ -719,6 +783,7 @@ const editorExtensions = [
       updateTitle();
       scheduleAutosave(tab);
       scheduleUntitledPersist(tab);
+      schedulePreviewRender();
     }
   }),
 ];
@@ -734,9 +799,20 @@ const helpMenuEl = document.querySelector("#help-menu");
 const explorerEl = document.querySelector("#explorer");
 const minimapEl = document.querySelector("#minimap");
 const minimapCanvas = document.querySelector("#minimap-canvas");
+const previewEl = document.querySelector("#preview");
+const previewContentEl = document.querySelector("#preview-content");
+const mdToolbarEl = document.querySelector("#md-toolbar");
+const btnPreviewToggle = document.querySelector("#btn-preview");
+const btnJsonPrettyEl = document.querySelector("#btn-json-pretty");
+const previewResizer = document.querySelector("#preview-resizer");
+const explorerResizerEl = document.querySelector("#explorer-resizer");
+const EXPLORER_MIN_WIDTH = 120;
+const EXPLORER_MAX_WIDTH = 480;
 const explorerPathEl = document.querySelector("#explorer-path");
 const explorerListEl = document.querySelector("#explorer-list");
+const mainAreaEl = document.querySelector("#main-area");
 const btnExplorerUp = document.querySelector("#btn-explorer-up");
+const btnExplorerNew = document.querySelector("#btn-explorer-new");
 const btnExplorerRefresh = document.querySelector("#btn-explorer-refresh");
 const autoSaveToggle = document.querySelector("#autosave-toggle");
 const wrapToggle = document.querySelector("#wrap-toggle");
@@ -758,6 +834,8 @@ let wrapText = false;
 let showSpaces = false;
 let showMinimap = false;
 let zenMode = false;
+let previewOpen = false;
+let previewTimer = 0;
 let themePresetId = "classic-light";
 let themeMode = "light";
 let customColors = {};
@@ -807,6 +885,7 @@ function saveSettings() {
         showSpaces,
         minimap: showMinimap,
         zenMode,
+        preview: previewOpen,
         theme: {
           presetId: themePresetId,
           mode: themeMode,
@@ -816,6 +895,13 @@ function saveSettings() {
         zoom,
         folder: currentDir,
         explorerOpen: !explorerEl.classList.contains("collapsed"),
+        explorerWidth: Math.max(
+          EXPLORER_MIN_WIDTH,
+          Math.min(
+            EXPLORER_MAX_WIDTH,
+            explorerEl.style.width ? parseFloat(explorerEl.style.width) : 260,
+          ),
+        ),
         openTabs: tabs.map((t) => t.path).filter(Boolean),
         activePath: getActiveTab()?.path ?? null,
         activeKey: activeTab?.path ?? (activeTab ? `u:${activeTab.unsavedId}` : null),
@@ -898,6 +984,16 @@ applyZoom();
 if (settings.explorerOpen === true) {
   explorerEl.classList.remove("collapsed");
 }
+if (
+  typeof settings.explorerWidth === "number" &&
+  settings.explorerWidth >= EXPLORER_MIN_WIDTH
+) {
+  explorerEl.style.width =
+    Math.max(
+      EXPLORER_MIN_WIDTH,
+      Math.min(EXPLORER_MAX_WIDTH, settings.explorerWidth),
+    ) + "px";
+}
 
 const baseName = (path) => path.split(/[\\/]/).filter(Boolean).pop() || path;
 
@@ -927,23 +1023,35 @@ function createTab({
   bookmarks = [],
   unsavedId = null,
   tmpPath = null,
+  isMd = null,
+  isJson = null,
 } = {}) {
   const spacesCompartment = new Compartment();
   const wrapCompartment = new Compartment();
-  const tab = {
-    id: nextId++,
-    unsavedId: unsavedId || (path ? null : `u-${nextId}-${Date.now().toString(36)}`),
-    tmpPath,
-    path,
-    title: title ?? (path ? baseName(path) : "Untitled"),
-    savedContent: content,
+  const mdCompartment = new Compartment();
+  const jsonCompartment = new Compartment();
+  const md = isMd ?? isMarkdownPath(path);
+  const json = isJson ?? isJsonPath(path);
+const tab = {
+  id: nextId++,
+  unsavedId: unsavedId || (path ? null : `u-${nextId}-${Date.now().toString(36)}`),
+  tmpPath,
+  path,
+  title: title ?? (path ? baseName(path) : "Untitled"),
+  isMd: md,
+  isJson: json,
+  jsonPretty: false,
+  savedContent: content,
     bookmarks: [],
     spacesCompartment,
     wrapCompartment,
+    mdCompartment,
     state: createState(content, [
       spacesCompartment.of(showSpaces ? highlightTrailingWhitespace() : []),
       wrapCompartment.of(wrapText ? EditorView.lineWrapping : []),
       ...bookmarksExtension,
+      mdCompartment.of(md ? markdownLang() : []),
+      jsonCompartment.of(json ? jsonLang() : []),
     ]),
     autosaveTimer: null,
     untitledTimer: null,
@@ -953,6 +1061,19 @@ function createTab({
     view = new EditorView({ state: tab.state, parent: document.querySelector("#editor") });
     hookSearchPanelClose(view);
     hookMinimap(view);
+    let scrollPersistTimer = null;
+    view.scrollDOM.addEventListener(
+      "scroll",
+      () => {
+        const tab = getActiveTab();
+        if (!tab || tab.state.readOnly) return;
+        tab.scrollTop = view.scrollDOM.scrollTop;
+        tab.scrollLeft = view.scrollDOM.scrollLeft;
+        clearTimeout(scrollPersistTimer);
+        scrollPersistTimer = setTimeout(() => saveSettings(), 120);
+      },
+      { passive: true },
+    );
   }
   activateTab(tab.id);
   renderTabs();
@@ -978,6 +1099,8 @@ function activateTab(id) {
   renderTabs();
   updateCounts();
   updateTitle();
+  applyPreviewUI();
+  if (previewOpen) schedulePreviewRender();
   saveSettings();
 }
 
@@ -1185,6 +1308,19 @@ async function openFilesFromDialog() {
   }
 }
 
+function syncMarkdownFlag(tab) {
+  const md = isMarkdownPath(tab.path);
+  if (md === tab.isMd) return;
+  tab.isMd = md;
+  tab.state = tab.state.update({
+    effects: tab.mdCompartment.reconfigure(md ? markdownLang() : []),
+  });
+  if (getActiveTab() === tab) {
+    view.setState(tab.state);
+  }
+  applyPreviewUI();
+}
+
 async function saveToPath(tab, path) {
   clearTimeout(tab.autosaveTimer);
   clearTimeout(tab.untitledTimer);
@@ -1199,6 +1335,7 @@ async function saveToPath(tab, path) {
   tab.title = baseName(path);
   tab.savedContent = content;
   deleteUnsavedSession(tab);
+  syncMarkdownFlag(tab);
   invoke("add_recent_file", { path }).catch(() => {});
   renderTabs();
   updateCounts();
@@ -1244,9 +1381,10 @@ async function saveTab(tab) {
 /* ---------- Rename ---------- */
 
 function updateTabsAfterRename(oldPath, newPath) {
-  let changed = false;
+  let didRename = false;
   for (const tab of tabs) {
     if (!tab.path) continue;
+    let changed = false;
     if (tab.path === oldPath) {
       tab.path = newPath;
       changed = true;
@@ -1257,9 +1395,13 @@ function updateTabsAfterRename(oldPath, newPath) {
       tab.path = newPath + tab.path.slice(oldPath.length);
       changed = true;
     }
-    if (changed) tab.title = baseName(tab.path);
+    if (changed) {
+      didRename = true;
+      tab.title = baseName(tab.path);
+      syncMarkdownFlag(tab);
+    }
   }
-  if (changed) renderTabs();
+  if (didRename) renderTabs();
 }
 
 async function renamePath(oldPath, newName) {
@@ -1490,6 +1632,7 @@ function renderExplorer() {
   explorerPathEl.title = directoryListing.path;
   btnExplorerUp.disabled = !directoryListing.parent;
   btnExplorerRefresh.disabled = false;
+  btnExplorerNew.disabled = false;
   explorerListEl.innerHTML = "";
   for (const entry of directoryListing.entries) {
     const row = document.createElement("div");
@@ -1531,6 +1674,58 @@ function startExplorerRename(rowEl, entry) {
       const ok = await renamePath(entry.path, name);
       if (!ok) refreshExplorer();
     } else {
+      refreshExplorer();
+    }
+  };
+  input.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") finish(true);
+    else if (e.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(true));
+}
+
+async function newFileInExplorer() {
+  if (!currentDir) return;
+  const createdPath = await invoke("create_file", {
+    parent: currentDir,
+    name: "untitled",
+  }).catch(async (error) => {
+    await message(String(error), { title: "New File", kind: "error" });
+    return null;
+  });
+  if (!createdPath) return;
+  await refreshExplorer();
+  const row = [...explorerListEl.querySelectorAll(".explorer-item.file")].find(
+    (r) => r.title === createdPath,
+  );
+  if (row) startNewFileRename(row, createdPath);
+  else btnExplorerNew.focus();
+}
+
+function startNewFileRename(rowEl, createdPath) {
+  const createdName = baseName(createdPath);
+  const input = document.createElement("input");
+  input.className = "rename-input";
+  input.value = createdName;
+  input.maxLength = 200;
+  rowEl.replaceChildren(input);
+  input.addEventListener("click", (e) => e.stopPropagation());
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (commit) => {
+    if (done) return;
+    done = true;
+    const name = input.value.trim();
+    if (commit && name) {
+      if (name !== createdName) {
+        if (await renamePath(createdPath, name)) refreshExplorer();
+      } else {
+        refreshExplorer();
+      }
+    } else {
+      await invoke("delete_file", { path: createdPath }).catch(() => {});
       refreshExplorer();
     }
   };
@@ -1654,14 +1849,20 @@ function setTabBookmarks(tab, lines) {
   saveSettings();
 }
 
+function toggleBookmarkAt(lineNo) {
+  const tab = getActiveTab();
+  if (!tab || !view) return;
+  const set = new Set(tab.bookmarks);
+  if (set.has(lineNo)) set.delete(lineNo);
+  else set.add(lineNo);
+  setTabBookmarks(tab, [...set]);
+}
+
 function toggleBookmark() {
   const tab = getActiveTab();
   if (!tab || !view) return;
   const line = view.state.doc.lineAt(view.state.selection.main.head).number;
-  const set = new Set(tab.bookmarks);
-  if (set.has(line)) set.delete(line);
-  else set.add(line);
-  setTabBookmarks(tab, [...set]);
+  toggleBookmarkAt(line);
 }
 
 function nextBookmark(dir) {
@@ -1688,7 +1889,7 @@ const SHORTCUT_SECTIONS = [
   { title: "File", rows: [["New Tab", "Ctrl+T"], ["Open Files...", "Ctrl+O"], ["Close Tab", "Ctrl+W"], ["Save", "Ctrl+S"], ["Save As...", "Ctrl+Shift+S"]] },
   { title: "Search & Navigation", rows: [["Find", "Ctrl+F"], ["Replace", "Ctrl+H"], ["Find Next", "F3"], ["Find Previous", "Shift+F3"], ["Go to Line", "Ctrl+G"], ["Command Palette", "Ctrl+Shift+P"]] },
   { title: "Bookmarks", rows: [["Toggle Bookmark", "Ctrl+F2"], ["Next Bookmark", "F2"], ["Previous Bookmark", "Shift+F2"]] },
-  { title: "View", rows: [["Zoom In", "Ctrl+="], ["Zoom Out", "Ctrl+-"], ["Reset Zoom", "Ctrl+0"], ["Toggle Explorer", ""]] },
+  { title: "View", rows: [["Zoom In", "Ctrl+="], ["Zoom Out", "Ctrl+-"], ["Reset Zoom", "Ctrl+0"], ["Toggle Explorer", ""], ["Toggle Markdown Preview", "Ctrl+M"], ["Toggle Zen Mode", "F11"]] },
   { title: "Editing", rows: [["Move Line Up/Down", "Alt+↑/↓"], ["Delete Line", "Shift+Ctrl+K"], ["Select Next Occurrence", "Ctrl+D"], ["Toggle Comment", "Ctrl+/"], ["Insert Blank Line", "Ctrl+Enter"]] },
   { title: "General", rows: [["Undo", "Ctrl+Z"], ["Redo", "Ctrl+Y"], ["Select All", "Ctrl+A"]] },
 ];
@@ -1936,7 +2137,7 @@ function showAbout() {
     const content = document.createElement("div");
     content.innerHTML = `
       <div class="about">
-        <div class="about-logo">M</div>
+        <div class="about-logo"><img src="${appLogo}" alt="MNotes logo" /></div>
         <div class="about-name">MNotes</div>
         <div class="about-version">Version ${APP_VERSION}</div>
         <div class="about-divider"></div>
@@ -2174,6 +2375,354 @@ function updatePersonalizeUI() {
   });
 }
 
+/* ---------- Markdown preview & tools ---------- */
+
+function applyPreviewUI() {
+  const tab = getActiveTab();
+  const isMd = !!tab?.isMd;
+  const isJson = !!tab?.isJson;
+  mdToolbarEl.classList.toggle("hidden", !isMd);
+  btnJsonPrettyEl.classList.toggle("hidden", !isJson);
+  btnJsonPrettyEl.classList.toggle("active", isJson && !!tab?.jsonPretty);
+  btnPreviewToggle.classList.toggle("active", previewOpen);
+  const shown = previewOpen && isMd;
+  previewEl.classList.toggle("open", shown);
+  previewResizer.classList.toggle("hidden", !shown);
+  if (shown) schedulePreviewRender();
+}
+
+function setPreviewOpen(value) {
+  previewOpen = !!value;
+  saveSettings();
+  applyPreviewUI();
+}
+
+function togglePreview() {
+  const tab = getActiveTab();
+  if (!tab?.isMd) return;
+  setPreviewOpen(!previewOpen);
+}
+
+function toggleJsonPretty() {
+  const tab = getActiveTab();
+  if (!tab?.isJson || !view) return;
+  const doc = view.state.doc.toString();
+  let parsed;
+  try {
+    parsed = JSON.parse(doc);
+  } catch {
+    flashJsonPrettyError();
+    return;
+  }
+  if (!tab.jsonRawPretty) tab.jsonRawPretty = doc;
+  const insert = tab.jsonPretty
+    ? tab.jsonRawPretty
+    : JSON.stringify(parsed, null, 2) + "\n";
+  view.dispatch({
+    changes: {
+      from: 0,
+      to: doc.length,
+      insert,
+      ...(tab.jsonPretty ? {} : {}),
+    },
+    scrollIntoView: false,
+  });
+  tab.jsonPretty = !tab.jsonPretty;
+  applyPreviewUI();
+  saveSettings();
+}
+
+function flashJsonPrettyError() {
+  btnJsonPrettyEl.classList.add("json-pretty-error");
+  setTimeout(() => btnJsonPrettyEl.classList.remove("json-pretty-error"), 900);
+}
+
+function schedulePreviewRender() {
+  if (!previewOpen || !getActiveTab()?.isMd) return;
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 250);
+}
+
+async function resolvePreviewImages(container, tab) {
+  if (!tab.path) return;
+  const base = dirname(tab.path);
+  if (!base) return;
+  const imgs = container.querySelectorAll("img[src]");
+  for (const img of imgs) {
+    const src = img.getAttribute("src");
+    if (
+      !src ||
+      src.startsWith("data:") ||
+      src.startsWith("http:") ||
+      src.startsWith("https:") ||
+      src.startsWith("file:") ||
+      /^[a-zA-Z]:[\\/]/.test(src) ||
+      src.startsWith("/") ||
+      src.startsWith("\\")
+    ) {
+      continue;
+    }
+    const target = joinPath(base, src);
+    const dataUrl = await invoke("image_data_url", { path: target }).catch(
+      () => null,
+    );
+    if (dataUrl) img.setAttribute("src", dataUrl);
+    else img.setAttribute("src", "");
+  }
+}
+
+async function renderPreview() {
+  const tab = getActiveTab();
+  if (!view || !tab?.isMd || !previewOpen) return;
+  renderPreview.token = (renderPreview.token || 0) + 1;
+  const token = renderPreview.token;
+  const content = view.state.doc.toString();
+  try {
+    const container = document.createElement("div");
+    container.className = "md-preview";
+    container.innerHTML = mdRenderer.render(content);
+    addCopyButtons(container);
+    previewContentEl.replaceChildren(container);
+    await resolvePreviewImages(container, tab);
+    if (token !== renderPreview.token) return;
+  } catch {
+    if (token !== renderPreview.token) return;
+    previewContentEl.innerHTML =
+      '<div class="md-preview"><p>Preview error</p></div>';
+  }
+}
+
+function addCopyButtons(container) {
+  container.querySelectorAll("pre").forEach((pre) => {
+    const wrap = document.createElement("div");
+    wrap.className = "md-code-wrap";
+    pre.replaceWith(wrap);
+    wrap.appendChild(pre);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "md-copy";
+    btn.textContent = "copy";
+    btn.addEventListener("click", async () => {
+      const text = pre.textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      btn.textContent = "copied!";
+      setTimeout(() => (btn.textContent = "copy"), 1200);
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function initPreviewResizer() {
+  let startX = null;
+  let startW = 0;
+  previewResizer.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    startX = e.clientX;
+    startW = previewEl.style.width
+      ? parseFloat(previewEl.style.width)
+      : previewEl.getBoundingClientRect().width;
+    previewResizer.classList.add("dragging");
+    previewResizer.setPointerCapture(e.pointerId);
+  });
+  previewResizer.addEventListener("pointermove", (e) => {
+    if (startX == null) return;
+    const maxW = Math.max(220, mainAreaEl.clientWidth - 220);
+    const dx = startX - e.clientX;
+    const w = Math.max(180, Math.min(maxW, startW + dx));
+    previewEl.style.width = w + "px";
+  });
+  const endDrag = () => {
+    if (startX == null) return;
+    startX = null;
+    previewResizer.classList.remove("dragging");
+  };
+  previewResizer.addEventListener("pointerup", endDrag);
+  previewResizer.addEventListener("pointercancel", endDrag);
+}
+
+function initExplorerResizer() {
+  let startX = null;
+  let startW = 0;
+  explorerResizerEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    startX = e.clientX;
+    startW = explorerEl.style.width
+      ? parseFloat(explorerEl.style.width)
+      : explorerEl.getBoundingClientRect().width;
+    explorerEl.classList.add("resizing");
+    explorerResizerEl.classList.add("dragging");
+    explorerResizerEl.setPointerCapture(e.pointerId);
+  });
+  explorerResizerEl.addEventListener("pointermove", (e) => {
+    if (startX == null) return;
+    const maxLimit = Math.min(
+      EXPLORER_MAX_WIDTH,
+      Math.max(EXPLORER_MIN_WIDTH, mainAreaEl.clientWidth - 220),
+    );
+    const dx = e.clientX - startX;
+    const w = Math.max(EXPLORER_MIN_WIDTH, Math.min(maxLimit, startW + dx));
+    explorerEl.style.width = w + "px";
+  });
+  const endDrag = () => {
+    if (startX == null) return;
+    startX = null;
+    explorerEl.classList.remove("resizing");
+    explorerResizerEl.classList.remove("dragging");
+    saveSettings();
+  };
+  explorerResizerEl.addEventListener("pointerup", endDrag);
+  explorerResizerEl.addEventListener("pointercancel", endDrag);
+}
+
+async function exportMarkdownHtml() {
+  const tab = getActiveTab();
+  if (!tab?.isMd) return;
+  const baseName = (p) => p.split(/[\\/]/).filter(Boolean).pop() || p;
+  const defaultName = tab.path
+    ? baseName(tab.path).replace(/\.[^.]+$/, "")
+    : tab.title;
+  const selected = await saveDialog({
+    defaultPath: defaultName + ".html",
+    filters: [{ name: "HTML", extensions: ["html"] }],
+  });
+  if (!selected) return;
+  const bodyHtml = mdRenderer.render(tab.state.doc.toString());
+  const html = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(tab.title)}</title>
+</head>
+<body>
+<div class="markdown-body">
+${bodyHtml}
+</div>
+</body>
+</html>`;
+  try {
+    await invoke("write_text_file", { path: selected, content: html });
+    if (getActiveTab() === tab) updateTitle();
+  } catch (error) {
+    await message(String(error), { title: "Export HTML", kind: "error" });
+  }
+}
+
+/* ---------- Markdown quick-insert ---------- */
+
+function mdDispatch(fn) {
+  if (!view) return;
+  const spec = fn(view.state, view.state.selection.main);
+  view.dispatch(spec);
+  view.focus();
+}
+
+function mdSurround(left, right) {
+  mdDispatch((state, sel) => {
+    const text = state.sliceDoc(sel.from, sel.to);
+    const changes = [{ from: sel.from, to: sel.to, insert: left + text + right }];
+    if (sel.from === sel.to) {
+      return {
+        changes,
+        selection: { anchor: sel.from + left.length },
+      };
+    }
+    return {
+      changes,
+      selection: { anchor: sel.from + left.length, head: sel.to + left.length },
+    };
+  });
+}
+
+function mdToggleLinePrefix(markerReg, insertStr) {
+  mdDispatch((state, sel) => {
+    const changes = [];
+    const first = state.doc.lineAt(sel.from);
+    const last = state.doc.lineAt(sel.to > sel.from ? sel.to - 1 : sel.from);
+    for (let l = first.number; l <= last.number; l++) {
+      const { text, from } = state.doc.line(l);
+      const m = markerReg.exec(text);
+      if (m) changes.push({ from, to: from + m[0].length, insert: "" });
+      else changes.push({ from, insert: insertStr });
+    }
+    return { changes };
+  });
+}
+
+function mdHeading(level) {
+  const prefix = "#".repeat(level) + " ";
+  mdDispatch((state, sel) => {
+    const changes = [];
+    const first = state.doc.lineAt(sel.from);
+    const last = state.doc.lineAt(sel.to > sel.from ? sel.to - 1 : sel.from);
+    for (let l = first.number; l <= last.number; l++) {
+      const { text, from } = state.doc.line(l);
+      const m = /^#{1,6}\s*/.exec(text);
+      if (m) changes.push({ from, to: from + m[0].length, insert: prefix });
+      else changes.push({ from, insert: prefix });
+    }
+    return { changes };
+  });
+}
+
+function mdCodeBlock() {
+  mdDispatch((state, sel) => {
+    const text = state.sliceDoc(sel.from, sel.to);
+    const changes = [{ from: sel.from, to: sel.to, insert: "```\n" + text + "\n```" }];
+    if (sel.from === sel.to) {
+      return {
+        changes,
+        selection: { anchor: sel.from + 4 },
+      };
+    }
+    return {
+      changes,
+      selection: { anchor: sel.from + 4, head: sel.from + 4 + text.length },
+    };
+  });
+}
+
+function mdInlineLink(image) {
+  mdDispatch((state, sel) => {
+    const label = state.sliceDoc(sel.from, sel.to) || (image ? "alt" : "text");
+    const marker = image ? "!" : "";
+    const line = `${marker}[${label}](url)`;
+    const changes = [{ from: sel.from, to: sel.to, insert: line }];
+    return {
+      changes,
+      selection: { anchor: sel.from + marker.length + 1, head: sel.from + marker.length + 1 + label.length },
+    };
+  });
+}
+
+function mdTable() {
+  mdDispatch((state, sel) => {
+    const table = "\n\n| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Cell | Cell | Cell |\n\n";
+    const at = sel.from;
+    return {
+      changes: [{ from: at, insert: table }],
+      selection: { anchor: at + 2 },
+    };
+  });
+}
+
+function mdHr() {
+  mdDispatch((state, sel) => {
+    const line = state.doc.lineAt(sel.from);
+    return { changes: [{ from: line.from, insert: "---\n" }] };
+  });
+}
+
 /* ---------- Session restore ---------- */
 
 async function restoreSession() {
@@ -2387,6 +2936,9 @@ window.addEventListener("keydown", (event) => {
   } else if (key === "p" && event.shiftKey) {
     event.preventDefault();
     toggleCommandPalette();
+  } else if (key === "m") {
+    event.preventDefault();
+    togglePreview();
   }
 });
 
@@ -2428,6 +2980,7 @@ document.querySelector("#help-about").addEventListener("click", () => {
 document.querySelector("#btn-explorer-folder").addEventListener("click", chooseFolder);
 document.querySelector("#btn-explorer-up").addEventListener("click", explorerUp);
 document.querySelector("#btn-explorer-refresh").addEventListener("click", refreshExplorer);
+document.querySelector("#btn-explorer-new").addEventListener("click", newFileInExplorer);
 btnZoomOut.addEventListener("click", () => zoomBy(-0.1));
 btnZoomIn.addEventListener("click", () => zoomBy(0.1));
 btnZoomReset.addEventListener("click", resetZoom);
@@ -2464,6 +3017,31 @@ minimapToggle.addEventListener("change", () => {
 zenToggle.addEventListener("change", () => {
   setZenMode(zenToggle.checked);
 });
+btnPreviewToggle.addEventListener("click", togglePreview);
+btnJsonPrettyEl.addEventListener("click", toggleJsonPretty);
+initPreviewResizer();
+initExplorerResizer();
+const mdButtonActions = {
+  "md-bold": () => mdSurround("**", "**"),
+  "md-italic": () => mdSurround("*", "*"),
+  "md-strike": () => mdSurround("~~", "~~"),
+  "md-code": () => mdSurround("`", "`"),
+  "md-h1": () => mdHeading(1),
+  "md-h2": () => mdHeading(2),
+  "md-link": () => mdInlineLink(false),
+  "md-image": () => mdInlineLink(true),
+  "md-codeblock": mdCodeBlock,
+  "md-ul": () => mdToggleLinePrefix(/^\s*(?:[-*+])\s+/, "- "),
+  "md-ol": () => mdToggleLinePrefix(/^\s*(?:\d+\.)\s+/, "1. "),
+  "md-task": () => mdToggleLinePrefix(/^\s*(?:[-*+])\s+\[[ xX]\]\s+/, "- [ ] "),
+  "md-quote": () => mdToggleLinePrefix(/^\s*>\s?/, "> "),
+  "md-table": mdTable,
+  "md-hr": mdHr,
+  "md-export": exportMarkdownHtml,
+};
+for (const [id, action] of Object.entries(mdButtonActions)) {
+  document.querySelector("#" + id)?.addEventListener("click", action);
+}
 
 restoreSession();
 refreshRecentMenu();

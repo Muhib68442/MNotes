@@ -2123,8 +2123,9 @@ dependencies = [
 
 [[package]]
 name = "mnote"
-version = "0.3.0"
+version = "0.5.0"
 dependencies = [
+ "base64 0.22.1",
  "rusqlite",
  "serde",
  "serde_json",

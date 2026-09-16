@@ -1,7 +1,7 @@
 {
   "name": "mnote",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,13 +11,17 @@
   },
   "dependencies": {
     "@codemirror/commands": "^6",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.2",
     "@codemirror/language": "^6",
     "@codemirror/state": "^6.7.4",
     "@codemirror/view": "^6",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-opener": "^2.5.5",
-    "codemirror": "^6"
+    "codemirror": "^6",
+    "markdown-it": "^15.0.2",
+    "markdown-it-task-lists": "^2.1.1"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",

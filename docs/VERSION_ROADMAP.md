@@ -8,10 +8,10 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ## Dependency Timeline
 
-| Dependency | Introduced | Purpose |
-| --- | --- | --- |
-| CodeMirror 6 | v0.1 | Core editor engine |
-| SQLite | v0.2 | Recent files, settings, workspace/session persistence |
+| Dependency   | Introduced | Purpose                                               |
+| ------------ | ---------- | ----------------------------------------------------- |
+| CodeMirror 6 | v0.1       | Core editor engine                                    |
+| SQLite       | v0.2       | Recent files, settings, workspace/session persistence |
 
 ---
 
@@ -100,24 +100,26 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ## v0.5 — Markdown
 
+**Status:** ✅ Implemented
+
 **Goal:** Turn MNote into a capable Markdown editor.
 
 **Features**
 
-- Markdown file support
+- Markdown file support (.md, .markdown, .mdown, .mkd)
 - Markdown syntax highlighting
-- Markdown preview
+- Markdown preview (live split pane, Ctrl+M)
 - Split editor / preview
 - Headings
 - Lists
 - Links
-- Images
-- Tables
-- Code blocks
+- Images (relative, resolved to data-URLs)
+- Tables (GFM)
+- Code blocks (with fenced language tags)
 - Task lists
 - Blockquotes
-- Markdown toolbar
-- Export options
+- Markdown toolbar (quick insert)
+- Export options (HTML)
 
 ---
 
@@ -129,34 +131,30 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 - Syntax highlighting
 - JSON support
-- HTML support
-- CSS support
-- JavaScript support
+- JSON formatter
+- JSON pretty view
 - PHP support
-- Bracket matching
 - Auto indentation
-- Indentation guides
+- Bracket matching
 - Code folding
-- Developer-oriented editor settings
 
 ---
 
-## v0.7 — Workspace & Recovery
+## v0.7 — PDF Mode
 
-**Goal:** Make MNote reliable for long-term work.
+**Goal:** Read and navigate PDF documents inside MNote in a dedicated PDF tab.
+
+> **Note:** Annotations are temporary and will be lost when the PDF is closed.
 
 **Features**
 
-- Workspaces
-- Workspace-specific files
-- Session restore
-- Restore previous tabs
-- Crash recovery
-- Unsaved document recovery
-- Automatic backup
-- Manual backup
-- Snippets
-- Settings profiles
+- Open PDF
+- PDF-specific tab
+- Page navigation
+- Zoom
+- Rotate
+- Read-only viewing
+- Annotations: Highlighter, Pen, Eraser, Text, Undo/Redo
 
 ---
 
@@ -194,14 +192,18 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ---
 
-## v1.1.1 — PDF Support
+## v1.1.1 — PDF Annotation
 
-**Goal:** View PDF documents without leaving MNote.
+**Goal:** Make PDF annotations persistent and manageable.
 
 **Features**
 
-- PDF support — view
-- Read-only PDF viewing
+- Highlighter
+- Pen
+- Eraser
+- Text
+- Undo/Redo
+- Save annotations
 
 ---
 

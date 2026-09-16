@@ -37,6 +37,7 @@
           </div>
         </div>
         <div class="toolbar-settings">
+          <button id="btn-json-pretty" type="button" title="Toggle JSON pretty formatting" class="hidden">JSON Pretty</button>
           <button id="btn-settings" type="button" title="Settings">Settings</button>
           <div id="settings-menu" class="menu">
             <div class="menu-item setting-row">
@@ -87,19 +88,50 @@
         <button id="btn-new-tab" type="button" title="New tab (Ctrl+T)">+</button>
       </nav>
 
+      <div id="md-toolbar" class="hidden">
+        <button type="button" id="md-bold" class="md-btn" title="Bold (**text**)">B</button>
+        <button type="button" id="md-italic" class="md-btn" title="Italic (*text*)">I</button>
+        <button type="button" id="md-strike" class="md-btn" title="Strikethrough (~~text~~)">S</button>
+        <span class="md-sep"></span>
+        <button type="button" id="md-h1" class="md-btn" title="Heading 1">H1</button>
+        <button type="button" id="md-h2" class="md-btn" title="Heading 2">H2</button>
+        <span class="md-sep"></span>
+        <button type="button" id="md-link" class="md-btn" title="Link ([text](url))">Link</button>
+        <button type="button" id="md-image" class="md-btn" title="Image (![alt](url))">Img</button>
+        <span class="md-sep"></span>
+        <button type="button" id="md-code" class="md-btn" title="Inline code (`code`)">Code</button>
+        <button type="button" id="md-codeblock" class="md-btn" title="Code block (``` ```)">Code block</button>
+        <span class="md-sep"></span>
+        <button type="button" id="md-ul" class="md-btn" title="Bullet list">List</button>
+        <button type="button" id="md-ol" class="md-btn" title="Numbered list">List 1.</button>
+        <button type="button" id="md-task" class="md-btn" title="Task list">Task</button>
+        <button type="button" id="md-quote" class="md-btn" title="Blockquote">Quote</button>
+        <button type="button" id="md-table" class="md-btn" title="Insert table">Table</button>
+        <button type="button" id="md-hr" class="md-btn" title="Horizontal rule">HR</button>
+        <span class="md-sep"></span>
+        <button type="button" id="md-export" class="md-btn" title="Export as HTML">Export HTML</button>
+        <button type="button" id="btn-preview" class="md-btn md-preview-btn" title="Toggle markdown preview (Ctrl+M)">Preview</button>
+      </div>
+
       <div id="main-area">
         <aside id="explorer" class="collapsed">
           <div id="explorer-header">
             <button id="btn-explorer-up" type="button" title="Up one level" disabled>&#x2191; Up</button>
             <button id="btn-explorer-folder" type="button" title="Choose folder">Open Folder</button>
             <button id="btn-explorer-refresh" type="button" title="Refresh" disabled>&#x21BB;</button>
+            <button id="btn-explorer-new" type="button" title="New file" disabled>+</button>
           </div>
           <div id="explorer-path" title="">No folder open</div>
           <div id="explorer-list"></div>
         </aside>
+        <div id="explorer-resizer"></div>
         <main id="editor"></main>
         <aside id="minimap" class="hidden">
           <canvas id="minimap-canvas"></canvas>
+        </aside>
+        <div id="preview-resizer" class="hidden"></div>
+        <aside id="preview">
+          <div id="preview-content"></div>
         </aside>
       </div>
 
