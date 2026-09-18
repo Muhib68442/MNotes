@@ -113,6 +113,97 @@
         <button type="button" id="btn-preview" class="md-btn md-preview-btn" title="Toggle markdown preview (Ctrl+M)">Preview</button>
       </div>
 
+      <div id="pdf-toolbar" class="hidden">
+        <div class="pdf-dd">
+          <button type="button" class="pdf-dd-trigger" id="btn-pdf-info" title="About the PDF viewer">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.2"/>
+              <path d="M8 7.2V11"/>
+              <path d="M8 5v.15"/>
+            </svg>
+          </button>
+          <div class="pdf-dd-menu pdf-info-menu">
+            <div class="pdf-info-title">About the PDF viewer</div>
+            <div class="pdf-info-line">Annotations are temporary and are LOST when the PDF tab closes. The original PDF file is never modified.</div>
+            <div class="pdf-info-line">Hold <b>Shift</b> while drawing a line, arrow, pen or highlighter for straight strokes.</div>
+            <div class="pdf-info-line">Use the page / zoom / fit / search controls to navigate the document.</div>
+          </div>
+        </div>
+        <button type="button" id="btn-pdf-open" title="Open PDF via dialog">Open PDF</button>
+        <div class="pdf-seg">
+          <button type="button" id="pdf-tool-highlight" class="pdf-tool-pick" title="Highlighter">Highlight</button>
+          <button type="button" id="pdf-tool-pen" class="pdf-tool-pick" title="Pen / Brush">Pen</button>
+          <button type="button" id="pdf-tool-text" class="pdf-tool-pick" title="Text">Text</button>
+          <button type="button" id="pdf-tool-eraser" class="pdf-tool-pick" title="Eraser">Eraser</button>
+        </div>
+        <div class="pdf-dd">
+          <button type="button" class="pdf-tool-btn pdf-dd-trigger" id="pdf-tool-shapes" title="Shapes">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="1.5" y1="13.5" x2="14.5" y2="4.5"/>
+              <rect x="8.5" y="1.2" width="6.3" height="4.8"/>
+              <circle cx="3.2" cy="4.8" r="2.4"/>
+            </svg>
+          </button>
+          <div class="pdf-dd-menu">
+            <button type="button" id="pdf-tool-line" class="pdf-shape-item" title="Line">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="1" y1="15" x2="15" y2="1"/></svg>
+              Line
+            </button>
+            <button type="button" id="pdf-tool-rect" class="pdf-shape-item" title="Rectangle">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9"/></svg>
+              Rectangle
+            </button>
+            <button type="button" id="pdf-tool-circle" class="pdf-shape-item" title="Circle">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="8" cy="8" rx="6.5" ry="4.8"/></svg>
+              Circle
+            </button>
+            <button type="button" id="pdf-tool-arrow" class="pdf-shape-item" title="Arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 15 L13 3"/><path d="M6 3 h7 v7"/></svg>
+              Arrow
+            </button>
+          </div>
+        </div>
+        <div class="pdf-dd">
+          <button type="button" class="pdf-tool-btn pdf-dd-trigger" id="pdf-tool-color-btn" title="Color">
+            <span class="pdf-current-color" id="pdf-current-color"></span>
+          </button>
+          <div class="pdf-dd-menu pdf-color-menu">
+            <button type="button" class="pdf-swatch" data-color="#ff5252" title="Red" style="background:#ff5252"></button>
+            <button type="button" class="pdf-swatch" data-color="#ff9800" title="Orange" style="background:#ff9800"></button>
+            <button type="button" class="pdf-swatch" data-color="#ffd600" title="Yellow" style="background:#ffd600"></button>
+            <button type="button" class="pdf-swatch" data-color="#4caf50" title="Green" style="background:#4caf50"></button>
+            <button type="button" class="pdf-swatch" data-color="#2196f3" title="Blue" style="background:#2196f3"></button>
+            <button type="button" class="pdf-swatch" data-color="#9c27b0" title="Purple" style="background:#9c27b0"></button>
+            <button type="button" class="pdf-swatch" data-color="#8d6e63" title="Brown" style="background:#8d6e63"></button>
+            <button type="button" class="pdf-swatch" data-color="#212121" title="Black" style="background:#212121"></button>
+          </div>
+        </div>
+        <div class="pdf-seg">
+          <button type="button" id="btn-pdf-width-down" title="Thinner strokes">&#x2212;</button>
+          <span id="pdf-width-value">3</span>
+          <button type="button" id="btn-pdf-width-up" title="Thicker strokes">+</button>
+        </div>
+        <div class="pdf-seg">
+          <button type="button" id="btn-pdf-undo" title="Undo (Ctrl+Z)">Undo</button>
+          <button type="button" id="btn-pdf-redo" title="Redo (Ctrl+Y)">Redo</button>
+          <button type="button" id="btn-pdf-clear" title="Clear all annotations">Clear</button>
+        </div>
+        <input type="search" id="pdf-search-input" placeholder="Search in PDF" autocomplete="off" />
+        <div class="pdf-seg">
+          <button type="button" id="btn-pdf-search-prev" title="Search previous">&#x2191;</button>
+          <button type="button" id="btn-pdf-search-next" title="Search next">&#x2193;</button>
+        </div>
+        <div class="pdf-seg">
+          <button type="button" id="btn-pdf-export-page-png" title="Export current page as PNG">PNG</button>
+          <button type="button" id="btn-pdf-export-page-jpg" title="Export current page as JPG">JPG</button>
+        </div>
+        <div class="pdf-seg">
+          <button type="button" id="btn-pdf-export-all-png" title="Export all pages as PNG">All PNG</button>
+          <button type="button" id="btn-pdf-export-all-jpg" title="Export all pages as JPG">All JPG</button>
+        </div>
+        <button type="button" id="btn-pdf-export-annot" title="Toggle annotations in export">Annot: On</button>
+      </div>
+
       <div id="main-area">
         <aside id="explorer" class="collapsed">
           <div id="explorer-header">
@@ -136,15 +227,42 @@
       </div>
 
       <footer id="statusbar">
-        <span id="status-line">1 line</span>
-        <span id="status-words">0 words</span>
-        <span id="status-chars">0 chars</span>
-        <span id="status-file">—</span>
-        <div class="status-zoom">
-          <button id="btn-zoom-out" type="button" title="Zoom out (Ctrl+-)">−</button>
-          <span id="zoom-value">100%</span>
-          <button id="btn-zoom-in" type="button" title="Zoom in (Ctrl++)">+</button>
-          <button id="btn-zoom-reset" type="button" title="Reset zoom (Ctrl+0)">Reset</button>
+        <div id="pdf-status">
+          <div class="pdf-seg">
+            <button type="button" id="btn-pdf-prev" title="Previous page">&#x2039;</button>
+            <span id="pdf-page" title="Jump to page (Ctrl+G)">1 / 1</span>
+            <input type="text" id="pdf-page-jump" class="hidden" autocomplete="off" spellcheck="false" title="Jump to page" />
+            <button type="button" id="btn-pdf-next" title="Next page">&#x203A;</button>
+          </div>
+          <div class="pdf-status-right">
+            <span id="pdf-status-file" title="">—</span>
+            <div class="pdf-seg">
+              <button type="button" id="btn-pdf-rotate" title="Rotate 90deg">&#x27F3;</button>
+              <button type="button" id="btn-pdf-mirror" title="Mirror">&#x2194;</button>
+            </div>
+            <div class="pdf-seg">
+              <button type="button" id="btn-pdf-fit-width" title="Fit width">Fit W</button>
+              <button type="button" id="btn-pdf-fit-page" title="Fit page">Fit P</button>
+            </div>
+            <div class="pdf-seg">
+              <button type="button" id="btn-pdf-zoom-out" title="Zoom out (Ctrl+-)">&#x2212;</button>
+              <span id="pdf-zoom">100%</span>
+              <button type="button" id="btn-pdf-zoom-in" title="Zoom in (Ctrl+=)">+</button>
+              <button type="button" id="btn-pdf-zoom-100" title="Reset zoom (Ctrl+0)">100%</button>
+            </div>
+          </div>
+        </div>
+        <div id="editor-status">
+          <span id="status-line">1 line</span>
+          <span id="status-words">0 words</span>
+          <span id="status-chars">0 chars</span>
+          <span id="status-file">—</span>
+          <div class="status-zoom">
+            <button id="btn-zoom-out" type="button" title="Zoom out (Ctrl+-)">−</button>
+            <span id="zoom-value">100%</span>
+            <button id="btn-zoom-in" type="button" title="Zoom in (Ctrl++)">+</button>
+            <button id="btn-zoom-reset" type="button" title="Reset zoom (Ctrl+0)">Reset</button>
+          </div>
         </div>
       </footer>
     </div>

@@ -972,6 +972,400 @@ body.zen-mode #explorer {
   flex-shrink: 0;
 }
 
+/* ---------- PDF toolbar & viewer ---------- */
+
+body.pdf-mode #editor .cm-editor {
+  display: none;
+}
+
+body.pdf-mode #minimap {
+  display: none;
+}
+
+#pdf-view {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  scroll-behavior: smooth;
+  box-sizing: border-box;
+  background: var(--editor-bg);
+}
+
+#pdf-scroller {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  min-height: 100%;
+}
+
+.pdf-page-wrap {
+  position: relative;
+  flex: none;
+  line-height: 0;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.22);
+}
+
+.pdf-page-wrap .pdf-page-canvas {
+  display: block;
+  background: #ffffff;
+}
+
+.pdf-page-wrap .pdf-annot-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: transparent;
+  cursor: crosshair;
+}
+
+#pdf-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--tabbar-bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+#pdf-toolbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+#pdf-toolbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+#pdf-toolbar button {
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#pdf-toolbar button:hover {
+  background: var(--surface-hover);
+  border-color: var(--border);
+}
+
+#pdf-toolbar button:active {
+  background: var(--surface);
+}
+
+#pdf-toolbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#pdf-toolbar #btn-pdf-open {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#pdf-toolbar #btn-pdf-open:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+#pdf-status #pdf-page,
+#pdf-status #pdf-zoom {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+#pdf-search-input {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  width: 140px;
+  min-width: 90px;
+  margin-left: auto;
+}
+
+#pdf-search-input:focus {
+  border-color: var(--accent);
+}
+
+#pdf-toolbar button.pdf-tool-pick.active,
+#pdf-toolbar button.pdf-shape-item.active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pdf-swatch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#pdf-toolbar .pdf-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+#pdf-toolbar .pdf-swatch:hover {
+  border-color: var(--border);
+}
+
+#pdf-toolbar .pdf-swatch.active {
+  border-color: var(--surface);
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+#pdf-width-value {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+/* Segmented groups (|- +|) inside the PDF toolbars */
+
+.pdf-seg {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+#pdf-toolbar .pdf-seg > button,
+#pdf-status .pdf-seg > button {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent;
+  cursor: pointer;
+}
+
+#pdf-toolbar .pdf-seg > button + button,
+#pdf-status .pdf-seg > button + button {
+  border-left: 1px solid var(--border) !important;
+}
+
+#pdf-toolbar .pdf-seg > button:hover,
+#pdf-status .pdf-seg > button:hover {
+  background: var(--surface-hover);
+  border: none !important;
+}
+
+#pdf-toolbar .pdf-seg > span,
+#pdf-status .pdf-seg > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Hover dropdowns (shapes / color) */
+
+.pdf-dd {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.pdf-dd-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pdf-dd-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  display: none;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.pdf-dd.open .pdf-dd-menu {
+  display: block;
+}
+
+#pdf-toolbar .pdf-shape-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+#pdf-toolbar .pdf-shape-item + .pdf-shape-item {
+  margin-top: 2px;
+}
+
+#pdf-toolbar .pdf-shape-item:hover {
+  border-color: transparent;
+  background: var(--surface-hover);
+}
+
+#pdf-toolbar .pdf-shape-item svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+#pdf-toolbar .pdf-shape-item.active svg {
+  color: var(--accent);
+}
+
+.pdf-color-menu {
+  grid-template-columns: repeat(4, auto);
+  gap: 6px;
+  width: 102px;
+  padding: 8px;
+}
+
+.pdf-dd.open .pdf-color-menu {
+  display: grid;
+}
+
+.pdf-current-color {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: #2196f3;
+}
+
+/* In-place text annotation input */
+
+.pdf-text-input {
+  position: absolute;
+  z-index: 6;
+  min-width: 24px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  background: transparent;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  outline: none;
+  font-family: inherit;
+  line-height: 1.2;
+}
+
+/* PDF info popup */
+
+.pdf-info-menu {
+  width: 300px;
+  min-width: 300px;
+  cursor: default;
+}
+
+.pdf-info-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.pdf-info-line {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+/* PDF toast notification */
+
+.pdf-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(500px, calc(100vw - 32px));
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  animation: pdfToastIn 0.18s ease;
+}
+
+.pdf-toast-msg {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.pdf-toast-close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.pdf-toast-close:hover {
+  color: var(--text);
+}
+
+.pdf-toast.fade {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes pdfToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 /* ---------- Preview pane ---------- */
 
 #btn-preview {
@@ -1291,6 +1685,79 @@ body.zen-mode #explorer {
   flex-shrink: 0;
   -webkit-user-select: none;
   user-select: none;
+}
+
+#editor-status {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+}
+
+#pdf-status {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+body.pdf-mode #pdf-status {
+  display: flex;
+}
+
+body.pdf-mode #editor-status {
+  display: none;
+}
+
+.pdf-status-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#pdf-status-file {
+  min-width: 0;
+  max-width: 340px;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 5px;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+#pdf-status-file:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+#pdf-status-file:active {
+  background: var(--btn-active-bg);
+}
+
+#pdf-page-jump {
+  width: 44px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text);
+  background: var(--editor-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  outline: none;
+}
+
+#pdf-page-jump:focus {
+  border-color: var(--accent);
 }
 
 #status-file {

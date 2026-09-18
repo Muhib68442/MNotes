@@ -72,6 +72,31 @@ fn write_text_file(path: String, content: String) -> Result<(), String> {
     fs::write(&path, content).map_err(|e| format!("Could not save file: {e}"))
 }
 
+#[tauri::command]
+fn read_binary_file(path: String) -> Result<Vec<u8>, String> {
+    if !Path::new(&path).exists() {
+        return Err("File not found".to_string());
+    }
+    fs::read(&path).map_err(|e| format!("Could not read file: {e}"))
+}
+
+#[tauri::command]
+fn read_binary_file_b64(path: String) -> Result<String, String> {
+    if !Path::new(&path).exists() {
+        return Err("File not found".to_string());
+    }
+    let bytes = fs::read(&path).map_err(|e| format!("Could not read file: {e}"))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(&bytes))
+}
+
+#[tauri::command]
+fn write_export_file(path: String, contents_b64: String) -> Result<(), String> {
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&contents_b64)
+        .map_err(|e| format!("Could not decode export: {e}"))?;
+    fs::write(&path, bytes).map_err(|e| format!("Could not write export: {e}"))
+}
+
 fn image_mime(ext: Option<&str>) -> Option<&'static str> {
     match ext {
         Some("png") => Some("image/png"),
@@ -253,6 +278,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             read_text_file,
+            read_binary_file,
+            read_binary_file_b64,
             file_metadata,
             write_text_file,
             image_data_url,
@@ -261,6 +288,7 @@ pub fn run() {
             rename_path,
             create_file,
             delete_file,
+            write_export_file,
             list_directory,
             get_recent_files,
             add_recent_file,

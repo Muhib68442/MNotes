@@ -38,8 +38,9 @@ import {
 } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import appLogo from "./assets/logo.png";
+import { initPDFModule, activatePdfTab, deactivatePdfTab, releasePdfTab } from "./pdf-view.js";
 
-const APP_VERSION = "0.6.0";
+const APP_VERSION = "0.7.0";
 
 const appWindow = getCurrentWindow();
 const webview = getCurrentWebview();
@@ -899,7 +900,9 @@ function saveSettings() {
           EXPLORER_MIN_WIDTH,
           Math.min(
             EXPLORER_MAX_WIDTH,
-            explorerEl.style.width ? parseFloat(explorerEl.style.width) : 260,
+            explorerEl.style.width
+              ? parseFloat(explorerEl.style.width)
+              : parseFloat(explorerEl.dataset.savedWidth || "260"),
           ),
         ),
         openTabs: tabs.map((t) => t.path).filter(Boolean),
@@ -983,16 +986,18 @@ setMinimapVisibility(false);
 applyZoom();
 if (settings.explorerOpen === true) {
   explorerEl.classList.remove("collapsed");
-}
-if (
-  typeof settings.explorerWidth === "number" &&
-  settings.explorerWidth >= EXPLORER_MIN_WIDTH
-) {
-  explorerEl.style.width =
-    Math.max(
-      EXPLORER_MIN_WIDTH,
-      Math.min(EXPLORER_MAX_WIDTH, settings.explorerWidth),
-    ) + "px";
+  if (
+    typeof settings.explorerWidth === "number" &&
+    settings.explorerWidth >= EXPLORER_MIN_WIDTH
+  ) {
+    explorerEl.style.width =
+      Math.max(
+        EXPLORER_MIN_WIDTH,
+        Math.min(EXPLORER_MAX_WIDTH, settings.explorerWidth),
+      ) + "px";
+  }
+} else {
+  explorerEl.style.width = "0px";
 }
 
 const baseName = (path) => path.split(/[\\/]/).filter(Boolean).pop() || path;
@@ -1025,6 +1030,7 @@ function createTab({
   tmpPath = null,
   isMd = null,
   isJson = null,
+  isPdf = null,
 } = {}) {
   const spacesCompartment = new Compartment();
   const wrapCompartment = new Compartment();
@@ -1032,6 +1038,7 @@ function createTab({
   const jsonCompartment = new Compartment();
   const md = isMd ?? isMarkdownPath(path);
   const json = isJson ?? isJsonPath(path);
+  const pdf = isPdf ?? (path ? path.toLowerCase().endsWith(".pdf") : false);
 const tab = {
   id: nextId++,
   unsavedId: unsavedId || (path ? null : `u-${nextId}-${Date.now().toString(36)}`),
@@ -1040,6 +1047,7 @@ const tab = {
   title: title ?? (path ? baseName(path) : "Untitled"),
   isMd: md,
   isJson: json,
+  isPdf: pdf,
   jsonPretty: false,
   savedContent: content,
     bookmarks: [],
@@ -1093,6 +1101,13 @@ function activateTab(id) {
     flushAutosave(prev);
   }
   activeId = id;
+  if (tab.isPdf) {
+    activatePdfTab(tab);
+    renderTabs();
+    updateTitle();
+    return;
+  }
+  deactivatePdfTab();
   view.setState(tab.state);
   if (tab.scrollTop) view.scrollDOM.scrollTop = tab.scrollTop;
   if (tab.scrollLeft) view.scrollDOM.scrollLeft = tab.scrollLeft;
@@ -1123,6 +1138,7 @@ async function closeTab(id) {
   }
   clearTimeout(tab.autosaveTimer);
   clearTimeout(tab.untitledTimer);
+  if (tab.isPdf) releasePdfTab(tab);
   if (!tab.path) deleteUnsavedSession(tab);
   const idx = tabs.indexOf(tab);
   tabs.splice(idx, 1);
@@ -1288,6 +1304,11 @@ async function openFileByPath(path, silent = false) {
     return;
   }
   try {
+    if (path.toLowerCase().endsWith(".pdf")) {
+      const tab = createTab({ path, isPdf: true });
+      invoke("add_recent_file", { path }).catch(() => {});
+      return;
+    }
     const content = await invoke("read_text_file", { path });
     createTab({ path, content });
     invoke("add_recent_file", { path }).catch(() => {});
@@ -1746,7 +1767,15 @@ async function explorerUp() {
 }
 
 function toggleExplorer() {
-  explorerEl.classList.toggle("collapsed");
+  const collapsing = explorerEl.classList.toggle("collapsed");
+  if (collapsing) {
+    explorerEl.dataset.savedWidth =
+      explorerEl.style.width || explorerEl.getBoundingClientRect().width + "px";
+    explorerEl.style.width = "0px";
+  } else {
+    explorerEl.style.width = explorerEl.dataset.savedWidth || "260px";
+  }
+  window.dispatchEvent(new Event("resize"));
   saveSettings();
 }
 
@@ -3045,3 +3074,22 @@ for (const [id, action] of Object.entries(mdButtonActions)) {
 
 restoreSession();
 refreshRecentMenu();
+initPDFModule({
+  tabs,
+  activeId,
+  onOpenPdf: async () => {
+    const selected = await openDialog({
+      multiple: true,
+      filters: [{ name: "PDF Files", extensions: ["pdf"] }],
+    });
+    if (!selected) return;
+    const paths = Array.isArray(selected) ? selected : [selected];
+    for (const p of paths) await openFileByPath(p);
+  },
+  savePath: async (defaultName, ext) =>
+    saveDialog({
+      defaultPath: defaultName,
+      filters: [{ name: ext.toUpperCase() + " File", extensions: [ext] }],
+    }),
+  pickFolder: async () => openDialog({ directory: true }),
+});
