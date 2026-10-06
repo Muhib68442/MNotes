@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { TextLayer } from "pdfjs-dist";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { createAnnotationController } from "./annotations.js";
@@ -15,6 +16,7 @@ const pdfToolbarEl = document.querySelector("#pdf-toolbar");
 const pdfZoomDisplayEl = document.querySelector("#pdf-zoom");
 const pdfPageDisplayEl = document.querySelector("#pdf-page");
 const pdfPageJumpEl = document.querySelector("#pdf-page-jump");
+const pdfSearchStatusEl = document.querySelector("#pdf-search-status");
 const pdfStatusFileEl = document.querySelector("#pdf-status-file");
 const pdfScrollerEl = document.createElement("div");
 pdfScrollerEl.id = "pdf-scroller";
@@ -257,6 +259,16 @@ async function renderPdfPages(tab) {
   }
   if (p.renderSeq !== seq) return;
   annotController.redraw();
+  await applySearchHighlights(tab, seq, wraps);
+  if (p.renderSeq !== seq) return;
+  if (p.search?.active && p.search.scrolled === false) {
+    const rects = p.search.rects?.get(p.search.active);
+    const off = pageOffsets[p.search.active - 1];
+    if (rects?.length && off != null) {
+      p.search.scrolled = true;
+      pdfViewEl.scrollTop = Math.max(0, off + rects[0].y - 80);
+    }
+  }
   updateZoomDisplay(p);
   updatePageIndicator(tab, tab.pdf.pageNum);
 }
@@ -302,11 +314,37 @@ const annotController = createAnnotationController();
 
 /* ---------- PDF keyboard shortcuts (active only in PDF mode) ---------- */
 
+function pdfZoomBy(factor) {
+  const t = currentTab;
+  if (!t?.pdf?.doc) return;
+  t.pdf.zoom = clamp((t.pdf.zoom ?? 1) * factor, 0.2, 8);
+  scheduleRender(t);
+}
+
 document.addEventListener("keydown", (e) => {
   if (pdfViewEl.classList.contains("hidden") || !currentTab?.pdf?.doc) return;
   const mod = e.ctrlKey || e.metaKey;
   if (!mod) return;
   const key = (e.key || "").toLowerCase();
+  if (key === "=" || key === "+" || key === "numpadadd") {
+    e.preventDefault();
+    e.stopPropagation();
+    pdfZoomBy(1.2);
+    return;
+  }
+  if (key === "-" || key === "numpadsubtract") {
+    e.preventDefault();
+    e.stopPropagation();
+    pdfZoomBy(1 / 1.2);
+    return;
+  }
+  if (key === "0" && !e.shiftKey) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (currentTab?.pdf) currentTab.pdf.zoom = 1;
+    scheduleRender(currentTab);
+    return;
+  }
   const editable = e.target?.closest?.("input, textarea, [contenteditable='true']");
   if (editable && key !== "g") return;
   if (key === "z") {
@@ -322,23 +360,45 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     e.stopPropagation();
     openPageJump();
-  } else if (key === "=" || key === "+") {
-    e.preventDefault();
-    e.stopPropagation();
-    currentTab.pdf.zoom = clamp((currentTab.pdf.zoom ?? 1) * 1.2, 0.2, 8);
-    scheduleRender(currentTab);
-  } else if (key === "-") {
-    e.preventDefault();
-    e.stopPropagation();
-    currentTab.pdf.zoom = clamp((currentTab.pdf.zoom ?? 1) / 1.2, 0.2, 8);
-    scheduleRender(currentTab);
-  } else if (key === "0") {
-    e.preventDefault();
-    e.stopPropagation();
-    currentTab.pdf.zoom = 1;
-    scheduleRender(currentTab);
   }
 });
+
+/* Ctrl + mouse-wheel / trackpad pinch zoom in PDF mode (capture phase so it
+   always runs, regardless of what element is under the pointer). Zoom amount is
+   proportional to the accumulated wheel delta, so a smooth trackpad pinch maps
+   to a smooth zoom instead of discrete 1.2x steps per tiny event (which made
+   one pinch jump ~15x). */
+let pdfWheelAcc = 0;
+let pdfWheelLast = 0;
+let pdfWheelSign = 0;
+document.addEventListener(
+  "wheel",
+  (e) => {
+    if (pdfViewEl.classList.contains("hidden") || !currentTab?.pdf?.doc) return;
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const now = performance.now();
+    if (now - pdfWheelLast > 180) {
+      pdfWheelAcc = 0;
+      pdfWheelSign = 0;
+    }
+    pdfWheelLast = now;
+    let dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 16; // line mode -> pixels
+    else if (e.deltaMode === 2) dy *= pdfViewEl.clientHeight; // page mode
+    if (pdfWheelSign && (dy < 0) !== (pdfWheelSign < 0)) {
+      pdfWheelAcc = 0; // direction changed mid-gesture
+    }
+    pdfWheelSign = dy < 0 ? -1 : 1;
+    pdfWheelAcc += dy;
+    if (Math.abs(pdfWheelAcc) >= 30) {
+      pdfZoomBy(Math.exp(pdfWheelAcc * 0.001484)); // 100px notch ~ 1.16x
+      pdfWheelAcc = 0;
+    }
+  },
+  { capture: true, passive: false },
+);
 
 /* ---------- Export helpers ---------- */
 
@@ -370,24 +430,131 @@ function joinPath(dir, name) {
   return dir.replace(/[\\/]+$/, "") + "\\" + name;
 }
 
-async function pageText(doc, pageNum) {
-  const page = await doc.getPage(pageNum);
-  const tc = await page.getTextContent();
-  return (tc?.items ?? []).map((i) => i.str || "").join(" ");
+function setSearchStatus(text, error) {
+  if (!pdfSearchStatusEl) return;
+  pdfSearchStatusEl.textContent = text || "";
+  pdfSearchStatusEl.classList.toggle("error", !!error);
 }
 
-async function findMatchPage(doc, query, startPage, forward) {
-  const q = query.trim().toLowerCase();
-  const n = doc.numPages;
-  if (!q) return null;
-  for (let step = 0; step < n; step++) {
-    let pn = startPage + (forward ? step : -step);
-    if (pn < 1) pn += n;
-    else if (pn > n) pn -= n;
-    const text = await pageText(doc, pn);
-    if (text.toLowerCase().includes(q)) return pn;
+async function textItemsOf(pdfState, doc, pageNum) {
+  if (!pdfState.textCache) pdfState.textCache = new Map();
+  let items = pdfState.textCache.get(pageNum);
+  if (!items) {
+    const page = await doc.getPage(pageNum);
+    const tc = await page.getTextContent();
+    items = tc?.items ?? [];
+    pdfState.textCache.set(pageNum, items);
   }
-  return null;
+  return items;
+}
+
+async function computeSearchResults(t, query) {
+  const low = query.toLowerCase();
+  const doc = t.pdf.doc;
+  const pages = [];
+  let count = 0;
+  for (let i = 1; i <= doc.numPages; i++) {
+    const items = await textItemsOf(t.pdf, doc, i);
+    let any = false;
+    for (const it of items) {
+      if ((it.str || "").toLowerCase().includes(low)) {
+        any = true;
+        count++;
+      }
+    }
+    if (any) pages.push(i);
+  }
+  return { pages, count };
+}
+
+function clearSearch(t) {
+  if (!t?.pdf) return;
+  t.pdf.search = null;
+  setSearchStatus("");
+  scheduleRender(t);
+}
+
+function scrollToMatch(t) {
+  const s = t?.pdf?.search;
+  if (!s?.active) return;
+  const off = pageOffsets[s.active - 1];
+  if (off == null) return;
+  const rects = s.rects?.get(s.active);
+  if (!rects?.length) return;
+  s.scrolled = true;
+  const y = rects[0].y - 80;
+  t.pdf.pageNum = s.active;
+  pdfViewEl.scrollTo({ top: Math.max(0, off + y), behavior: "smooth" });
+  updatePageIndicator(t, s.active);
+}
+
+async function applySearchHighlights(tab, seq, wraps) {
+  const p = tab?.pdf;
+  if (!p?.search?.query || p.renderSeq !== seq) return;
+  const q = p.search.query;
+  const lowQ = q.toLowerCase();
+  const pages = new Set(p.search.pages || []);
+  const active = p.search.active;
+  p.search.rects = new Map();
+  for (const w of wraps) {
+    if (p.renderSeq !== seq) return;
+    const pn = w.page.pageNumber;
+    if (!pages.has(pn)) continue;
+    let items = [];
+    try {
+      items = await textItemsOf(p, p.doc, pn);
+    } catch {
+      continue;
+    }
+    if (p.renderSeq !== seq) return;
+    const layer = document.createElement("div");
+    layer.className = "pdf-text-layer";
+    w.wrap.appendChild(layer);
+    try {
+      const tl = new TextLayer({
+        container: layer,
+        viewport: w.viewport,
+        textContentSource: w.page.streamTextContent(),
+      });
+      await tl.render();
+    } catch {
+      layer.remove();
+      continue;
+    }
+    if (p.renderSeq !== seq) return;
+    const spans = Array.from(layer.querySelectorAll("span"));
+    const lr = layer.getBoundingClientRect();
+    const textItems = items.filter((it) => typeof it.str === "string");
+    const rects = [];
+    let activeMarked = false;
+    textItems.forEach((item, i) => {
+      const str = item.str;
+      const low = str.toLowerCase();
+      if (!low.includes(lowQ)) return;
+      const span = spans[i];
+      if (!span) return;
+      const r = span.getBoundingClientRect();
+      const x = r.left - lr.left;
+      const y = r.top - lr.top;
+      const w = Math.max(4, r.width);
+      const h = Math.max(4, r.height);
+      const idx = low.indexOf(lowQ);
+      const frac = Math.min(1, q.length / Math.max(1, str.length));
+      const sx = x + (idx / Math.max(1, str.length)) * w;
+      const sw = Math.max(6, w * frac);
+      const isActive = active === pn && !activeMarked;
+      if (isActive) activeMarked = true;
+      const div = document.createElement("div");
+      div.className = "pdf-search-hl" + (isActive ? " active" : "");
+      div.style.left = sx + "px";
+      div.style.top = y + "px";
+      div.style.width = sw + "px";
+      div.style.height = h + "px";
+      layer.appendChild(div);
+      rects.push({ x: sx, y, w: sw, h });
+    });
+    p.search.rects.set(pn, rects);
+  }
 }
 
 /* ---------- Lifecycle ---------- */
@@ -551,20 +718,60 @@ export function initPDFModule(ctx) {
   const searchInput = document.querySelector("#pdf-search-input");
   const runSearch = (forward) =>
     withTabAsync(async (t) => {
-      const q = searchInput?.value ?? "";
-      if (!q.trim()) return;
-      const start = t.pdf.pageNum + (forward ? 1 : -1);
-      const target = await findMatchPage(t.pdf.doc, q, start, forward);
-      if (target) {
-        scrollToPage(t, target, true);
-      } else {
-        pdfToast("PDF Search", `No matches for "${q.trim()}"`);
+      const q = (searchInput?.value ?? "").trim();
+      if (!q) {
+        clearSearch(t);
+        return;
       }
+      const p = t.pdf;
+      if (!p.search || p.search.query !== q) {
+        setSearchStatus("Searching\u2026");
+        let res;
+        try {
+          res = await computeSearchResults(t, q);
+        } catch {
+          setSearchStatus("Search error", true);
+          return;
+        }
+        p.search = {
+          query: q,
+          pages: res.pages,
+          active: null,
+          index: -1,
+          count: res.count,
+        };
+        if (!res.pages.length) {
+          setSearchStatus("No result found", true);
+          scheduleRender(t);
+          return;
+        }
+      }
+      const s = p.search;
+      if (forward) {
+        s.index = (s.index + 1) % s.pages.length;
+      } else {
+        s.index =
+          s.index >= 0
+            ? (s.index - 1 + s.pages.length) % s.pages.length
+            : s.pages.length - 1;
+      }
+      s.active = s.pages[s.index];
+      s.scrolled = false;
+      scrollToMatch(t);
+      setSearchStatus(`${s.index + 1} / ${s.pages.length} page(s) \u00b7 ${s.count} match(es)`);
+      scheduleRender(t);
     });
   wire("#btn-pdf-search-prev", () => runSearch(false));
   wire("#btn-pdf-search-next", () => runSearch(true));
   searchInput?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") runSearch(true);
+  });
+  searchInput?.addEventListener("input", () => {
+    if (!searchInput.value.trim()) {
+      if (currentTab?.pdf?.doc) clearSearch(currentTab);
+    } else {
+      setSearchStatus("");
+    }
   });
 
   for (const b of document.querySelectorAll(
@@ -612,31 +819,49 @@ export function initPDFModule(ctx) {
       return null;
     });
   const exportMime = (ext) => (ext === "png" ? "image/png" : "image/jpeg");
+  const withExt = (path, ext) =>
+    path.toLowerCase().endsWith("." + ext) ? path : `${path}.${ext}`;
   const exportCurrent = (ext) =>
     withTabAsync(async (t) => {
-      const page = await t.pdf.doc.getPage(t.pdf.pageNum);
-      const base = frameRect(pdfViewEl);
-      const scale = Math.max(1, viewScale(t.pdf, page, base) * 2);
-      const canvas = await renderPageToCanvas(t.pdf.doc, t.pdf.pageNum, scale, t.pdf.rotation);
-      const baseName = (t.title || "page").replace(/\.[^.]+$/, "");
-      const path = await ctxSavePath(`${baseName}-p${t.pdf.pageNum}.${ext}`, ext);
-      if (!path) return;
-      await invoke("write_export_file", {
-        path,
-        contents_b64: canvasToBase64(canvas, exportMime(ext), 0.92),
-      });
+      try {
+        const page = await t.pdf.doc.getPage(t.pdf.pageNum);
+        const base = frameRect(pdfViewEl);
+        const scale = Math.max(1, viewScale(t.pdf, page, base) * 2);
+        const canvas = await renderPageToCanvas(t.pdf.doc, t.pdf.pageNum, scale, t.pdf.rotation);
+        const baseName = (t.title || "page").replace(/\.[^.]+$/, "");
+        let path = await ctxSavePath(`${baseName}-p${t.pdf.pageNum}.${ext}`, ext);
+        if (!path) return;
+        if (typeof path === "string" && !/\.(png|jpe?g)$/i.test(path)) path = withExt(path, ext);
+        const b64 = canvasToBase64(canvas, exportMime(ext), 0.92);
+        if (!b64) throw new Error(`Canvas produced no ${ext.toUpperCase()} data`);
+        await invoke("write_export_file", { path, contentsB64: b64 });
+        pdfToast(`${ext.toUpperCase()} export complete`, `Saved: ${path}`);
+      } catch (err) {
+        console.error("[pdf-export] failed:", err);
+        pdfToast(`${ext.toUpperCase()} export failed`, String(err?.message || err));
+      }
     });
   const exportAll = (ext) =>
     withTabAsync(async (t) => {
-      const baseName = (t.title || "pages").replace(/\.[^.]+$/, "");
-      const folder = await ctxPickFolder();
-      if (!folder) return;
-      for (let i = 1; i <= t.pdf.doc.numPages; i++) {
-        const canvas = await renderPageToCanvas(t.pdf.doc, i, 2, t.pdf.rotation);
-        await invoke("write_export_file", {
-          path: joinPath(folder, `${baseName}-p${i}.${ext}`),
-          contents_b64: canvasToBase64(canvas, exportMime(ext), 0.92),
-        });
+      try {
+        const baseName = (t.title || "pages").replace(/\.[^.]+$/, "");
+        const folder = await ctxPickFolder();
+        if (!folder) return;
+        let done = 0;
+        for (let i = 1; i <= t.pdf.doc.numPages; i++) {
+          const canvas = await renderPageToCanvas(t.pdf.doc, i, 2, t.pdf.rotation);
+          const b64 = canvasToBase64(canvas, exportMime(ext), 0.92);
+          if (!b64) throw new Error(`Page ${i} produced no ${ext.toUpperCase()} data`);
+          await invoke("write_export_file", {
+            path: joinPath(folder, `${baseName}-p${i}.${ext}`),
+            contentsB64: b64,
+          });
+          done++;
+        }
+        pdfToast(`${ext.toUpperCase()} export complete`, `${done} page(s) saved in ${folder}`);
+      } catch (err) {
+        console.error("[pdf-export] all-failed:", err);
+        pdfToast(`${ext.toUpperCase()} export failed`, String(err?.message || err));
       }
     });
   wire("#btn-pdf-export-page-png", () => exportCurrent("png"));

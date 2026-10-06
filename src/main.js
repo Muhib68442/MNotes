@@ -1105,6 +1105,7 @@ function activateTab(id) {
     activatePdfTab(tab);
     renderTabs();
     updateTitle();
+    applyPreviewUI();
     return;
   }
   deactivatePdfTab();
@@ -2415,6 +2416,13 @@ function applyPreviewUI() {
   btnJsonPrettyEl.classList.toggle("active", isJson && !!tab?.jsonPretty);
   btnPreviewToggle.classList.toggle("active", previewOpen);
   const shown = previewOpen && isMd;
+  if (!shown && previewEl.classList.contains("open")) {
+    const w = parseFloat(previewEl.style.width)
+      ? previewEl.style.width
+      : `${Math.round(previewEl.getBoundingClientRect().width)}px`;
+    document.documentElement.style.setProperty("--preview-width", w);
+    previewEl.style.width = "";
+  }
   previewEl.classList.toggle("open", shown);
   previewResizer.classList.toggle("hidden", !shown);
   if (shown) schedulePreviewRender();
@@ -2570,6 +2578,7 @@ function initPreviewResizer() {
     const dx = startX - e.clientX;
     const w = Math.max(180, Math.min(maxW, startW + dx));
     previewEl.style.width = w + "px";
+    document.documentElement.style.setProperty("--preview-width", w + "px");
   });
   const endDrag = () => {
     if (startX == null) return;

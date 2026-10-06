@@ -1018,6 +1018,7 @@ body.pdf-mode #minimap {
   display: block;
   background: transparent;
   cursor: crosshair;
+  z-index: 3;
 }
 
 #pdf-toolbar {
@@ -1088,6 +1089,48 @@ body.pdf-mode #minimap {
   white-space: nowrap;
   padding: 6px 8px;
   cursor: pointer;
+}
+
+.pdf-search-status {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+
+.pdf-search-status.error {
+  color: #e5534b;
+}
+
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
+  color: transparent;
+  user-select: none;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.pdf-text-layer span {
+  position: absolute;
+  white-space: pre;
+  color: transparent;
+}
+
+.pdf-search-hl {
+  position: absolute;
+  background: rgba(255, 205, 0, 0.45);
+  border-radius: 2px;
+  z-index: 1;
+}
+
+.pdf-search-hl.active {
+  background: rgba(255, 150, 0, 0.6);
 }
 
 #pdf-search-input {
@@ -1284,6 +1327,24 @@ body.pdf-mode #minimap {
   outline: none;
   font-family: inherit;
   line-height: 1.2;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pdf-text-drag {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent, #4f8cff);
+  border: 1px solid #fff;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.35);
+  cursor: move;
+  z-index: 7;
 }
 
 /* PDF info popup */

@@ -161,7 +161,11 @@ export function createAnnotationController() {
       ctx.font = `${sh.size}px sans-serif`;
       ctx.fillStyle = sh.color;
       ctx.textBaseline = "top";
-      ctx.fillText(sh.value, sh.x, sh.y);
+      const lines = String(sh.value ?? "").split("\n");
+      ctx.textAlign = "left";
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], sh.x, sh.y + i * sh.size * 1.2);
+      }
     }
     ctx.restore();
   }
@@ -245,9 +249,13 @@ export function createAnnotationController() {
       );
     }
     if (sh.kind === "text") {
-      const w = Math.max(40, sh.value.length * (sh.size * 0.56));
+      const lines = String(sh.value ?? "").split("\n");
+      const lw = Math.max(40, ...lines.map((l) => Math.max(40, l.length * (sh.size * 0.56))));
       return (
-        x >= sh.x - pad && x <= sh.x + w + pad && y >= sh.y - pad && y <= sh.y + sh.size + pad
+        x >= sh.x - pad &&
+        x <= sh.x + lw + pad &&
+        y >= sh.y - pad &&
+        y <= sh.y + sh.size + (lines.length - 1) * (sh.size * 1.2) + pad
       );
     }
     const minX = Math.min(sh.x, sh.x + (sh.w ?? 0));
@@ -280,26 +288,34 @@ export function createAnnotationController() {
     } else if (tool === "text") {
       if (textInput) return;
       const size = Math.max(14, strokeWidth * 4);
-      const el = document.createElement("input");
-      el.type = "text";
+      const wrap = event.target && event.target.parentNode;
+      if (!wrap || !wrap.appendChild) return;
+      const el = document.createElement("textarea");
+      el.rows = 1;
+      el.spellcheck = false;
       el.className = "pdf-text-input";
       el.dataset.page = String(page);
       el.dataset.color = color;
       el.dataset.size = String(size);
-      el.dataset.x = String(pt.x);
-      el.dataset.y = String(pt.y);
-      el.value = "";
       const T = pt.scale || 1;
+      const lineH = Math.max(12, Math.round(size * 1.2 * T));
       el.style.left = Math.round(pt.x * T) + "px";
       el.style.top = Math.round(pt.y * T) + "px";
       el.style.fontSize = Math.round(size * T) + "px";
       el.style.color = color;
-      el.style.height = Math.ceil(size * 1.35 * T) + "px";
+      const drag = document.createElement("span");
+      drag.className = "pdf-text-drag";
+      drag.title = "Drag to move";
       const resize = () => {
-        el.style.width = Math.max(24, el.value.length * Math.ceil(size * 0.58 * T) + 14) + "px";
+        const lines = (el.value || "").split("\n");
+        const maxLen = Math.max(1, ...lines.map((l) => l.length));
+        el.style.width = Math.max(24, maxLen * Math.ceil(size * 0.58 * T) + 16) + "px";
+        el.style.height = Math.max(lineH + 4, lines.length * lineH + 6) + "px";
       };
       el.addEventListener("input", resize);
       el.addEventListener("keydown", (ev) => {
+        ev.stopPropagation();
+        if (ev.key === "Enter" && !ev.ctrlKey) return;
         if (ev.key === "Enter") {
           ev.preventDefault();
           closeTextInput(true);
@@ -309,13 +325,35 @@ export function createAnnotationController() {
         }
       });
       el.addEventListener("blur", () => closeTextInput(true));
-      const wrap = event.target && event.target.parentNode;
-      if (wrap && wrap.appendChild) {
-        wrap.appendChild(el);
-        textInput = el;
-        resize();
-        el.focus();
-      }
+      wrap.append(el, drag);
+      textInput = el;
+      resize();
+      el.focus();
+      let dragging = null;
+      drag.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dragging = {
+          id: ev.pointerId,
+          sx: ev.clientX,
+          sy: ev.clientY,
+          lx: el.offsetLeft,
+          ly: el.offsetTop,
+        };
+        try {
+          drag.setPointerCapture?.(ev.pointerId);
+        } catch {}
+      });
+      drag.addEventListener("pointermove", (ev) => {
+        if (!dragging || ev.pointerId !== dragging.id) return;
+        el.style.left = Math.max(0, dragging.lx + ev.clientX - dragging.sx) + "px";
+        el.style.top = Math.max(0, dragging.ly + ev.clientY - dragging.sy) + "px";
+      });
+      const endDrag = (ev) => {
+        if (dragging && ev.pointerId === dragging.id) dragging = null;
+      };
+      drag.addEventListener("pointerup", endDrag);
+      drag.addEventListener("pointercancel", endDrag);
     } else if (tool === "eraser") {
       eraseAt(pt.x, pt.y, page);
     }
@@ -454,15 +492,23 @@ export function createAnnotationController() {
     textInput = null;
     if (!el || !el.isConnected) return;
     const value = el.value.trim();
+    const wrap = el.parentNode;
+    const drag = wrap && wrap.querySelector(".pdf-text-drag");
+    if (drag) drag.remove();
+    const ox = el.offsetLeft;
+    const oy = el.offsetTop;
     el.remove();
     if (commit && value) {
+      const page = Number(el.dataset.page || activePage);
+      const overlay = overlays.get(page);
+      const scale = (overlay && overlay.scale) || 1;
       push({
-        page: Number(el.dataset.page || activePage),
+        page,
         kind: "text",
         color: el.dataset.color || color,
         size: Number(el.dataset.size || 16),
-        x: Number(el.dataset.x || 0),
-        y: Number(el.dataset.y || 0),
+        x: ox / scale,
+        y: oy / scale,
         value,
       });
     }
