@@ -823,6 +823,7 @@ const tabsEl = document.querySelector("#tabs");
 const lineEl = document.querySelector("#status-line");
 const wordEl = document.querySelector("#status-words");
 const charEl = document.querySelector("#status-chars");
+const statusSavingEl = document.querySelector("#status-saving");
 const fileEl = document.querySelector("#status-file");
 const recentMenuEl = document.querySelector("#recent-menu");
 const settingsMenuEl = document.querySelector("#settings-menu");
@@ -1087,6 +1088,8 @@ const tab = {
   jsonPretty: false,
   dirty: false,
   revision: 0,
+  saving: false,
+  saveRevealTimer: null,
     bookmarks: [],
     spacesCompartment,
     wrapCompartment,
@@ -1212,9 +1215,17 @@ function renderTabs() {
     el.className = "tab" + (tab.id === activeId ? " active" : "");
     el.dataset.tabId = tab.id;
 
-    const dirty = document.createElement("span");
-    dirty.className = "tab-dirty" + (isDirty(tab) ? "" : " hidden");
-    el.appendChild(dirty);
+    if (tab.saving) {
+      const spinner = document.createElement("span");
+      spinner.className = "tab-spinner";
+      spinner.title = "Saving\u2026";
+      spinner.setAttribute("aria-label", "Saving");
+      el.appendChild(spinner);
+    } else {
+      const dirty = document.createElement("span");
+      dirty.className = "tab-dirty" + (isDirty(tab) ? "" : " hidden");
+      el.appendChild(dirty);
+    }
 
     const label = document.createElement("span");
     label.className = "tab-title";
@@ -1421,6 +1432,51 @@ function updateTitle() {
 
 /* ---------- Autosave ---------- */
 
+function updateSavingIndicator() {
+  if (!statusSavingEl) return;
+  const saving = tabs.some((t) => t.saving);
+  statusSavingEl.classList.toggle("hidden", !saving);
+}
+
+function beginSave(tab, delayed = false) {
+  tab.saving = true;
+  if (delayed) {
+    tab.saveRevealTimer = setTimeout(() => {
+      tab.saveRevealTimer = null;
+      if (!tab.saving) return;
+      updateSavingIndicator();
+      renderTabs();
+    }, 150);
+  } else {
+    updateSavingIndicator();
+    renderTabs();
+  }
+}
+
+function endSave(tab) {
+  if (tab.saveRevealTimer) {
+    clearTimeout(tab.saveRevealTimer);
+    tab.saveRevealTimer = null;
+  }
+  if (!tab.saving) return;
+  tab.saving = false;
+  updateSavingIndicator();
+  renderTabs();
+}
+
+function yieldToPaint() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    requestAnimationFrame(() => setTimeout(finish, 0));
+    setTimeout(finish, 60);
+  });
+}
+
 const AUTO_SAVE_MAX_CHARS = 5_000_000;
 
 function isHugeDoc(tab) {
@@ -1466,18 +1522,30 @@ function scheduleUntitledPersist(tab) {
 }
 
 async function autosave(tab) {
-  if (!tab.path || tab.isImage || tab.isPdf || !isDirty(tab)) return;
-  const rev = tab.revision;
-  const content = tab.state.doc.toString();
+  if (
+    !tab.path ||
+    tab.isImage ||
+    tab.isPdf ||
+    !isDirty(tab) ||
+    tab.saving
+  ) {
+    return;
+  }
+  beginSave(tab, true);
   try {
-    await invoke("write_text_file", { path: tab.path, content });
-    if (tab.revision === rev) {
-      tab.dirty = false;
-      renderTabs();
-      updateTitle();
+    const rev = tab.revision;
+    const content = tab.state.doc.toString();
+    try {
+      await invoke("write_text_file", { path: tab.path, content });
+      if (tab.revision === rev) {
+        tab.dirty = false;
+        updateTitle();
+      }
+    } catch {
+      // Silent on auto-save failure; the dirty marker remains.
     }
-  } catch {
-    // Silent on auto-save failure; the dirty marker remains.
+  } finally {
+    endSave(tab);
   }
 }
 
@@ -1541,33 +1609,39 @@ function syncMarkdownFlag(tab) {
 }
 
 async function saveToPath(tab, path) {
+  if (tab.saving) return false;
   clearTimeout(tab.autosaveTimer);
   clearTimeout(tab.untitledTimer);
-  const rev = tab.revision;
-  const content = tab.state.doc.toString();
+  beginSave(tab);
   try {
-    await invoke("write_text_file", { path, content });
-  } catch (error) {
-    await message(String(error), { title: "Save File", kind: "error" });
-    return false;
+    await yieldToPaint();
+    const rev = tab.revision;
+    const content = tab.state.doc.toString();
+    try {
+      await invoke("write_text_file", { path, content });
+    } catch (error) {
+      await message(String(error), { title: "Save File", kind: "error" });
+      return false;
+    }
+    tab.path = path;
+    tab.title = baseName(path);
+    tab.dirty = tab.revision !== rev;
+    deleteUnsavedSession(tab);
+    syncMarkdownFlag(tab);
+    invoke("add_recent_file", { path }).catch(() => {});
+    updateCounts();
+    refreshRecentMenu();
+    saveSettings();
+    return true;
+  } finally {
+    endSave(tab);
+    updateTitle();
   }
-  tab.path = path;
-  tab.title = baseName(path);
-  tab.dirty = tab.revision !== rev;
-  deleteUnsavedSession(tab);
-  syncMarkdownFlag(tab);
-  invoke("add_recent_file", { path }).catch(() => {});
-  renderTabs();
-  updateCounts();
-  updateTitle();
-  refreshRecentMenu();
-  saveSettings();
-  return true;
 }
 
 async function saveCurrent() {
   const tab = getActiveTab();
-  if (!tab) return;
+  if (!tab || tab.saving) return;
   if (tab.isImage) {
     await saveCurrentImage();
     return;
@@ -1581,7 +1655,7 @@ async function saveCurrent() {
 
 async function saveAsCurrent() {
   const tab = getActiveTab();
-  if (!tab) return;
+  if (!tab || tab.saving) return;
   if (tab.isImage) {
     await saveImageAs();
     return;
@@ -1595,6 +1669,7 @@ async function saveAsCurrent() {
 }
 
 async function saveTab(tab) {
+  if (tab.saving) return false;
   if (tab.isImage) {
     return saveCurrentImage(tab);
   }
