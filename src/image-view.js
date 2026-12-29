@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { createAnnotationController } from "./annotations.js";
+import { beginLoading, endLoading } from "./loading.js";
 
 export const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png"]);
 export const isImagePath = (p) =>
@@ -203,13 +204,24 @@ function buildMaster(tab) {
   p.master = master;
 }
 
+const imageLoadingTokens = new Map();
+
 export async function activateImageTab(tab) {
+  if (currentTab && currentTab !== tab) {
+    const prevToken = imageLoadingTokens.get(currentTab.id);
+    if (prevToken) {
+      imageLoadingTokens.delete(currentTab.id);
+      endLoading(prevToken);
+    }
+  }
   currentTab = tab;
   setImageVisible(true);
   if (imgStatusFileEl) {
     imgStatusFileEl.textContent = tab.path || "";
     imgStatusFileEl.title = tab.path || "";
   }
+  const token = beginLoading(`Loading ${tab.title || "Image"}\u2026`);
+  imageLoadingTokens.set(tab.id, token);
   try {
     if (!tab.image) {
       const dataUrl = await invoke("image_data_url", { path: tab.path });
@@ -253,11 +265,23 @@ export async function activateImageTab(tab) {
     setImageVisible(false);
     imgToast("Open Image failed", String(error?.message || error));
     return;
+  } finally {
+    if (imageLoadingTokens.get(tab.id) === token) {
+      imageLoadingTokens.delete(tab.id);
+    }
+    endLoading(token);
   }
   syncToolUI();
 }
 
 export function deactivateImageTab() {
+  if (currentTab) {
+    const token = imageLoadingTokens.get(currentTab.id);
+    if (token) {
+      imageLoadingTokens.delete(currentTab.id);
+      endLoading(token);
+    }
+  }
   currentTab = null;
   currentAnnot = null;
   detachAnnot();

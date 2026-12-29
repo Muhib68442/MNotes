@@ -36,9 +36,10 @@ import {
   save as saveDialog,
   message,
 } from "@tauri-apps/plugin-dialog";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { revealItemInDir, openUrl } from "@tauri-apps/plugin-opener";
 import appLogo from "./assets/logo.png";
 import { initPDFModule, activatePdfTab, deactivatePdfTab, releasePdfTab } from "./pdf-view.js";
+import { beginLoading, endLoading } from "./loading.js";
 import {
   initImageView,
   activateImageTab,
@@ -55,15 +56,20 @@ const appWindow = getCurrentWindow();
 const webview = getCurrentWebview();
 
 const TEXT_FILTERS = [
-  { name: "Text Files", extensions: ["txt"] },
+  { name: "Text Files", extensions: ["txt", "md", "json", "php"] },
   { name: "All Files", extensions: ["*"] },
 ];
 
 const IMAGE_FILTERS = [{ name: "Images", extensions: ["jpg", "jpeg", "png"] }];
 
 const OPEN_FILTERS = [
-  { name: "Text Files", extensions: ["txt"] },
+  {
+    name: "Supported Files",
+    extensions: ["txt", "md", "json", "php", "jpg", "jpeg", "png", "pdf"],
+  },
+  { name: "Text Files", extensions: ["txt", "md", "json", "php"] },
   { name: "Images", extensions: ["jpg", "jpeg", "png"] },
+  { name: "PDF Files", extensions: ["pdf"] },
   { name: "All Files", extensions: ["*"] },
 ];
 
@@ -563,6 +569,12 @@ function animateSearchClose(view) {
   return true;
 }
 
+function toggleSearchPanel(view) {
+  if (!view) return;
+  if (searchPanelOpen(view.state)) animateSearchClose(view);
+  else openSearchPanel(view);
+}
+
 let searchPanelCloseHooked = false;
 function hookSearchPanelClose(view) {
   if (searchPanelCloseHooked) return;
@@ -797,8 +809,9 @@ const editorExtensions = [
     if (!tab) return;
     tab.state = update.state;
     if (update.docChanged) {
+      markTabDirty(tab);
       updateCounts();
-      updateTitle();
+      scheduleTitleUpdate();
       scheduleAutosave(tab);
       scheduleUntitledPersist(tab);
       schedulePreviewRender();
@@ -1023,13 +1036,15 @@ function getActiveTab() {
   return tabs.find((t) => t.id === activeId) ?? null;
 }
 
-function getDoc() {
-  return view?.state.doc.toString() ?? "";
+function isDirty(tab) {
+  if (!tab) return true;
+  if (tab.image?.dirty) return true;
+  return !!tab.dirty;
 }
 
-function isDirty(tab) {
-  if (tab?.image?.dirty) return true;
-  return !tab || tab.state.doc.toString() !== tab.savedContent;
+function markTabDirty(tab) {
+  tab.dirty = true;
+  tab.revision = (tab.revision || 0) + 1;
 }
 
 function createState(content, extraExtensions = []) {
@@ -1070,7 +1085,8 @@ const tab = {
   isPdf: pdf,
   isImage: image,
   jsonPretty: false,
-  savedContent: content,
+  dirty: false,
+  revision: 0,
     bookmarks: [],
     spacesCompartment,
     wrapCompartment,
@@ -1187,15 +1203,17 @@ async function closeTab(id) {
   saveSettings();
 }
 
+let suppressorTabClickUntil = 0;
+
 function renderTabs() {
   tabsEl.innerHTML = "";
   for (const tab of tabs) {
     const el = document.createElement("div");
     el.className = "tab" + (tab.id === activeId ? " active" : "");
+    el.dataset.tabId = tab.id;
 
     const dirty = document.createElement("span");
     dirty.className = "tab-dirty" + (isDirty(tab) ? "" : " hidden");
-    dirty.textContent = "•";
     el.appendChild(dirty);
 
     const label = document.createElement("span");
@@ -1212,16 +1230,112 @@ function renderTabs() {
     close.className = "tab-close";
     close.type = "button";
     close.title = "Close tab (Ctrl+W)";
-    close.textContent = "×";
+    close.setAttribute("aria-label", "Close tab");
+    close.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
     close.addEventListener("click", (e) => {
       e.stopPropagation();
       closeTab(tab.id);
     });
     el.appendChild(close);
 
-    el.addEventListener("click", () => activateTab(tab.id));
+    el.addEventListener("click", () => {
+      if (performance.now() < suppressorTabClickUntil) return;
+      activateTab(tab.id);
+    });
+    el.addEventListener("pointerdown", (e) => startTabDrag(e, el));
     tabsEl.appendChild(el);
   }
+}
+
+function startTabDrag(e, el) {
+  if (e.button !== 0) return;
+  if (e.target.closest(".tab-close, .rename-input")) return;
+  const tabbar = tabsEl.parentElement;
+  const pointerId = e.pointerId;
+  const startX = e.clientX;
+  let moving = false;
+
+  const finish = (ev) => {
+    if (ev && ev.pointerId !== pointerId) return;
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", finish);
+    window.removeEventListener("pointercancel", finish);
+    if (!moving) return;
+    el.classList.remove("dragging");
+    tabsEl.classList.remove("tab-dragging");
+    document.body.classList.remove("tab-dragging");
+    suppressorTabClickUntil = performance.now() + 200;
+    const order = [...tabsEl.children].map((c) => c.dataset.tabId);
+    tabs.sort(
+      (a, b) =>
+        order.indexOf(String(a.id)) - order.indexOf(String(b.id)),
+    );
+    saveSettings();
+  };
+
+  const onMove = (ev) => {
+    if (ev.pointerId !== pointerId) return;
+    if (!moving) {
+      if (Math.abs(ev.clientX - startX) < 5) return;
+      moving = true;
+      el.classList.add("dragging");
+      tabsEl.classList.add("tab-dragging");
+      document.body.classList.add("tab-dragging");
+    }
+    ev.preventDefault();
+
+    // Auto-scroll the tab bar when dragging near its edges.
+    if (tabbar) {
+      const barRect = tabbar.getBoundingClientRect();
+      const edge = 28;
+      if (ev.clientX < barRect.left + edge) tabbar.scrollLeft -= 14;
+      else if (ev.clientX > barRect.right - edge) tabbar.scrollLeft += 14;
+    }
+
+    // Move the dragged tab before the first sibling whose center is past the pointer.
+    let before = null;
+    for (const sibling of tabsEl.children) {
+      if (sibling === el) continue;
+      const rect = sibling.getBoundingClientRect();
+      if (ev.clientX < rect.left + rect.width / 2) {
+        before = sibling;
+        break;
+      }
+    }
+
+    if (before) {
+      if (el.nextElementSibling === before) return;
+    } else if (tabsEl.lastElementChild === el) {
+      return;
+    }
+
+    // FLIP animation: capture positions before the reorder.
+    const prevRects = new Map();
+    for (const child of tabsEl.children) {
+      prevRects.set(child, child.getBoundingClientRect());
+    }
+
+    if (before) tabsEl.insertBefore(el, before);
+    else tabsEl.appendChild(el);
+
+    // Animate each tab from its old position to its new one.
+    for (const child of tabsEl.children) {
+      const prev = prevRects.get(child);
+      if (!prev) continue;
+      const next = child.getBoundingClientRect();
+      const dx = prev.left - next.left;
+      if (Math.abs(dx) < 0.5) continue;
+      child.animate(
+        [{ transform: `translateX(${dx}px)` }, { transform: "none" }],
+        { duration: 160, easing: "ease-out" },
+      );
+    }
+  };
+
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", finish);
+  window.addEventListener("pointercancel", finish);
 }
 
 function startTabRename(tab, labelEl) {
@@ -1256,17 +1370,47 @@ function startTabRename(tab, labelEl) {
   input.addEventListener("blur", () => finish(true));
 }
 
+const WORD_COUNT_LIMIT = 1_000_000;
+let wordCountTimer = null;
+
 function updateCounts() {
-  const text = getDoc();
-  const chars = text.length;
-  const words = text.trim() === "" ? 0 : text.trim().split(/\s+/).length;
-  const lines = view?.state.doc.lines ?? 1;
+  const doc = view?.state.doc;
+  const chars = doc?.length ?? 0;
+  const lines = doc?.lines ?? 1;
   lineEl.textContent = `${lines} ${lines === 1 ? "line" : "lines"}`;
-  wordEl.textContent = `${words} ${words === 1 ? "word" : "words"}`;
   charEl.textContent = `${chars} ${chars === 1 ? "char" : "chars"}`;
+  if (wordCountTimer) {
+    clearTimeout(wordCountTimer);
+    wordCountTimer = null;
+  }
+  if (chars > WORD_COUNT_LIMIT) {
+    wordEl.textContent = "\u2014 words";
+    return;
+  }
+  wordCountTimer = setTimeout(() => {
+    wordCountTimer = null;
+    const current = view?.state.doc;
+    if (!current) return;
+    const trimmed = current.toString().trim();
+    const words = trimmed === "" ? 0 : trimmed.split(/\s+/).length;
+    wordEl.textContent = `${words} ${words === 1 ? "word" : "words"}`;
+  }, 180);
+}
+
+let titleUpdateTimer = null;
+function scheduleTitleUpdate() {
+  if (titleUpdateTimer) return;
+  titleUpdateTimer = setTimeout(() => {
+    titleUpdateTimer = null;
+    updateTitle();
+  }, 100);
 }
 
 function updateTitle() {
+  if (titleUpdateTimer) {
+    clearTimeout(titleUpdateTimer);
+    titleUpdateTimer = null;
+  }
   const tab = getActiveTab();
   if (!tab) return;
   const dirty = isDirty(tab);
@@ -1277,16 +1421,23 @@ function updateTitle() {
 
 /* ---------- Autosave ---------- */
 
+const AUTO_SAVE_MAX_CHARS = 5_000_000;
+
+function isHugeDoc(tab) {
+  return (tab?.state?.doc?.length ?? 0) > AUTO_SAVE_MAX_CHARS;
+}
+
 function scheduleAutosave(tab) {
   if (!autoSaveEnabled || !tab.path) return;
   clearTimeout(tab.autosaveTimer);
+  if (isHugeDoc(tab)) return;
   tab.autosaveTimer = setTimeout(() => autosave(tab), AUTO_SAVE_DELAY_MS);
 }
 
 function flushAutosave(tab) {
   if (!tab) return;
   clearTimeout(tab.autosaveTimer);
-  if (autoSaveEnabled && tab.path && isDirty(tab)) {
+  if (autoSaveEnabled && tab.path && isDirty(tab) && !isHugeDoc(tab)) {
     autosave(tab);
   }
 }
@@ -1310,16 +1461,18 @@ async function persistUntitledTab(tab) {
 function scheduleUntitledPersist(tab) {
   if (tab.path) return;
   clearTimeout(tab.untitledTimer);
+  if (isHugeDoc(tab)) return;
   tab.untitledTimer = setTimeout(() => persistUntitledTab(tab), AUTO_SAVE_DELAY_MS);
 }
 
 async function autosave(tab) {
   if (!tab.path || tab.isImage || tab.isPdf || !isDirty(tab)) return;
+  const rev = tab.revision;
   const content = tab.state.doc.toString();
   try {
     await invoke("write_text_file", { path: tab.path, content });
-    if (tab.state.doc.toString() === content) {
-      tab.savedContent = content;
+    if (tab.revision === rev) {
+      tab.dirty = false;
       renderTabs();
       updateTitle();
     }
@@ -1336,13 +1489,17 @@ async function openFileByPath(path, silent = false) {
     activateTab(existing.id);
     return;
   }
+  const isPdf = path.toLowerCase().endsWith(".pdf");
+  const isImage = isImagePath(path);
+  const token =
+    isPdf || isImage ? null : beginLoading(`Loading ${baseName(path)}\u2026`);
   try {
-    if (path.toLowerCase().endsWith(".pdf")) {
+    if (isPdf) {
       const tab = createTab({ path, isPdf: true });
       invoke("add_recent_file", { path }).catch(() => {});
       return;
     }
-    if (isImagePath(path)) {
+    if (isImage) {
       const tab = createTab({ path, isImage: true });
       invoke("add_recent_file", { path }).catch(() => {});
       refreshRecentMenu();
@@ -1356,6 +1513,8 @@ async function openFileByPath(path, silent = false) {
     if (!silent) {
       await message(String(error), { title: "Open File", kind: "error" });
     }
+  } finally {
+    endLoading(token);
   }
 }
 
@@ -1384,6 +1543,7 @@ function syncMarkdownFlag(tab) {
 async function saveToPath(tab, path) {
   clearTimeout(tab.autosaveTimer);
   clearTimeout(tab.untitledTimer);
+  const rev = tab.revision;
   const content = tab.state.doc.toString();
   try {
     await invoke("write_text_file", { path, content });
@@ -1393,7 +1553,7 @@ async function saveToPath(tab, path) {
   }
   tab.path = path;
   tab.title = baseName(path);
-  tab.savedContent = content;
+  tab.dirty = tab.revision !== rev;
   deleteUnsavedSession(tab);
   syncMarkdownFlag(tab);
   invoke("add_recent_file", { path }).catch(() => {});
@@ -1708,8 +1868,18 @@ function renderExplorer() {
   for (const entry of directoryListing.entries) {
     const row = document.createElement("div");
     row.className = "explorer-item" + (entry.isDir ? " dir" : " file");
-    row.textContent = (entry.isDir ? "\u25B8 " : "  ") + entry.name;
     row.title = entry.path;
+    const icon = document.createElement("span");
+    icon.className = "explorer-icon";
+    if (entry.isDir) {
+      icon.innerHTML =
+        '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg>';
+    }
+    row.appendChild(icon);
+    const nameEl = document.createElement("span");
+    nameEl.className = "explorer-name";
+    nameEl.textContent = entry.name;
+    row.appendChild(nameEl);
     row.addEventListener("click", () => {
       if (entry.isDir) {
         currentDir = entry.path;
@@ -1788,8 +1958,10 @@ function startNewFileRename(rowEl, createdPath) {
   const finish = async (commit) => {
     if (done) return;
     done = true;
-    const name = input.value.trim();
+    let name = input.value.trim();
     if (commit && name) {
+      const dot = name.lastIndexOf(".");
+      if (dot <= 0) name += ".txt";
       if (name !== createdName) {
         if (await renamePath(createdPath, name)) refreshExplorer();
       } else {
@@ -1989,7 +2161,7 @@ const commandRegistry = [
   { id: "save", label: "Save", hint: "Ctrl+S", run: saveCurrent },
   { id: "saveAs", label: "Save As...", hint: "Ctrl+Shift+S", run: saveAsCurrent },
   { id: "closeTab", label: "Close Tab", hint: "Ctrl+W", run: () => { const t = getActiveTab(); if (t) closeTab(t.id); } },
-  { id: "find", label: "Find", hint: "Ctrl+F", run: () => view && openSearchPanel(view) },
+  { id: "find", label: "Find", hint: "Ctrl+F", run: () => toggleSearchPanel(view) },
   { id: "replace", label: "Replace", hint: "Ctrl+H", run: () => view && openSearchPanel(view) },
   { id: "findNext", label: "Find Next", hint: "F3", run: () => view && findNext(view) },
   { id: "findPrev", label: "Find Previous", hint: "Shift+F3", run: () => view && findPrevious(view) },
@@ -2219,13 +2391,16 @@ function showAbout() {
         <div class="about-logo"><img src="${appLogo}" alt="MNotes logo" /></div>
         <div class="about-name">MNotes</div>
         <div class="about-version">Version ${APP_VERSION}</div>
+        <a class="about-link" href="https://muhib68442.github.io/MNotes" target="_blank" rel="noopener noreferrer">GitHub</a>
         <div class="about-divider"></div>
         <div class="about-desc">Simple like Notepad. Powerful like a modern editor.</div>
-        <div class="about-divider"></div>
-        <div class="about-tech"><b>Tauri 2</b> &middot; <b>Rust</b> &middot; <b>CodeMirror 6</b> &middot; <b>SQLite</b></div>
-        <div class="about-tech">Windows App</div>
       </div>
     `;
+    const link = content.querySelector(".about-link");
+    link?.addEventListener("click", (e) => {
+      e.preventDefault();
+      openUrl("https://muhib68442.github.io/MNotes").catch(() => {});
+    });
     box.appendChild(content);
   }, { noTitle: true });
 }
@@ -2864,7 +3039,7 @@ async function restoreSession() {
       unsavedId: u.id,
       tmpPath: u.tmpPath,
     });
-    untitled.savedContent = "";
+    untitled.dirty = content.length > 0;
   }
   if (tabs.length === 0) createTab();
   let active = null;
@@ -3048,7 +3223,7 @@ document.querySelector("#btn-settings").addEventListener("click", (e) => {
 });
 document.querySelector("#btn-explorer").addEventListener("click", toggleExplorer);
 document.querySelector("#btn-find").addEventListener("click", () => {
-  if (view) openSearchPanel(view);
+  toggleSearchPanel(view);
 });
 document.querySelector("#btn-help").addEventListener("click", (e) => {
   e.stopPropagation();

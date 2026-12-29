@@ -4,6 +4,7 @@ import { TextLayer } from "pdfjs-dist";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { createAnnotationController } from "./annotations.js";
+import { beginLoading, endLoading } from "./loading.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -194,7 +195,7 @@ function updateZoomDisplay(p) {
         : `${Math.round(zoom * 100)}%`;
 }
 
-async function renderPdfPages(tab) {
+async function renderPdfPages(tab, onFirstPage) {
   const p = tab.pdf;
   if (!p?.doc || pdfViewEl.classList.contains("hidden")) return;
   const seq = (p.renderSeq = (p.renderSeq || 0) + 1);
@@ -243,6 +244,7 @@ async function renderPdfPages(tab) {
   pdfViewEl.scrollTop = Math.round(prevScrollRatio * pdfViewEl.scrollHeight);
   annotController.setOverlays(overlays);
   /* paint each page sequentially (yields to browser) */
+  let firstPainted = false;
   for (const w of wraps) {
     if (p.renderSeq !== seq) return;
     const ctx = w.pcv.getContext("2d");
@@ -255,6 +257,14 @@ async function renderPdfPages(tab) {
       await w.page.render({ canvasContext: ctx, viewport: w.viewport }).promise;
     } catch (err) {
       if (p.renderSeq !== seq) return;
+    }
+    if (!firstPainted) {
+      firstPainted = true;
+      try {
+        onFirstPage?.();
+      } catch {
+        // ignore
+      }
     }
   }
   if (p.renderSeq !== seq) return;
@@ -559,18 +569,37 @@ async function applySearchHighlights(tab, seq, wraps) {
 
 /* ---------- Lifecycle ---------- */
 
+const pdfLoadingTokens = new Map();
+
+function finishPdfLoading(tabId, token) {
+  if (pdfLoadingTokens.get(tabId) === token) {
+    pdfLoadingTokens.delete(tabId);
+  }
+  endLoading(token);
+}
+
 export async function activatePdfTab(tab) {
+  if (currentTab && currentTab !== tab) {
+    const prevToken = pdfLoadingTokens.get(currentTab.id);
+    if (prevToken) {
+      pdfLoadingTokens.delete(currentTab.id);
+      endLoading(prevToken);
+    }
+  }
   currentTab = tab;
   setPdfToolbarVisible(true);
   if (pdfStatusFileEl) {
     pdfStatusFileEl.textContent = tab.path || "";
     pdfStatusFileEl.title = tab.path || "";
   }
+  const token = beginLoading(`Loading ${tab.title || "PDF"}\u2026`);
+  pdfLoadingTokens.set(tab.id, token);
+  const finish = () => finishPdfLoading(tab.id, token);
   let active = pdfLoadPromises.get(tab.id);
   if (!active) {
     active = (async () => {
       await loadPdfIfNeeded(tab);
-      await renderPdfPages(tab);
+      await renderPdfPages(tab, finish);
     })();
     pdfLoadPromises.set(tab.id, active);
   }
@@ -580,12 +609,21 @@ export async function activatePdfTab(tab) {
     console.error("Failed to load PDF:", error);
     setPdfToolbarVisible(false);
     return;
+  } finally {
+    pdfLoadPromises.delete(tab.id);
+    finish();
   }
-  pdfLoadPromises.delete(tab.id);
   window.pdfTabState = { tabs: appTabs ?? [], activeId: tab.id };
 }
 
 export function deactivatePdfTab() {
+  if (currentTab) {
+    const token = pdfLoadingTokens.get(currentTab.id);
+    if (token) {
+      pdfLoadingTokens.delete(currentTab.id);
+      endLoading(token);
+    }
+  }
   currentTab = null;
   setPdfToolbarVisible(false);
 }

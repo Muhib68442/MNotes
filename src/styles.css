@@ -133,6 +133,22 @@ body.zen-mode #explorer {
   outline-offset: 1px;
 }
 
+button > svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+#pdf-toolbar .pdf-seg > button,
+#pdf-status .pdf-seg > button,
+#image-toolbar .img-seg > button,
+.status-zoom button,
+#explorer-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
 .toolbar-settings {
   position: relative;
   margin-left: auto;
@@ -199,6 +215,34 @@ body.zen-mode #explorer {
 #recent-menu {
   max-height: 380px;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+#recent-menu::-webkit-scrollbar {
+  width: 8px;
+}
+
+#recent-menu::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+
+#recent-menu::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+#recent-menu::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+#recent-menu::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .menu {
@@ -302,7 +346,8 @@ body.zen-mode #explorer {
 
 .setting-arrow {
   margin-left: auto;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
   color: var(--text-muted);
   padding-left: 16px;
 }
@@ -578,16 +623,20 @@ body.zen-mode #explorer {
   opacity: 0.92;
 }
 
-.about-tech {
+.about-link {
+  display: inline-block;
   font-size: 12px;
-  color: var(--text-muted);
-  margin: 3px 0;
-  line-height: 1.8;
+  color: var(--accent);
+  text-decoration: none;
+  margin-top: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.about-tech b {
-  color: var(--text);
-  font-weight: 600;
+.about-link:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  text-decoration: underline;
 }
 
 /* ---------- Animations ---------- */
@@ -674,6 +723,29 @@ body.zen-mode #explorer {
   flex-shrink: 0;
   min-height: 34px;
   overflow-x: auto;
+  overflow-y: hidden;
+}
+
+#tabbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+#tabbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 0 4px;
+}
+
+#tabbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+#tabbar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+#tabbar::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 #tabs {
@@ -700,7 +772,8 @@ body.zen-mode #explorer {
   -webkit-user-select: none;
   user-select: none;
   white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .tab:hover {
@@ -713,10 +786,28 @@ body.zen-mode #explorer {
   box-shadow: inset 0 2px 0 var(--accent);
 }
 
+.tab.dragging {
+  opacity: 0.6;
+  cursor: grabbing;
+}
+
+body.tab-dragging,
+body.tab-dragging .tab {
+  cursor: grabbing;
+}
+
+body.tab-dragging .tab-close {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .tab-dirty {
-  color: var(--dirty);
-  font-size: 15px;
-  line-height: 1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dirty);
+  flex-shrink: 0;
 }
 
 .tab-title {
@@ -726,7 +817,7 @@ body.zen-mode #explorer {
   text-overflow: ellipsis;
 }
 
-.tab-close {
+#tabbar .tab-close {
   margin-left: auto;
   flex-shrink: 0;
   width: 22px;
@@ -737,27 +828,40 @@ body.zen-mode #explorer {
   border: none;
   background: transparent;
   color: inherit;
-  font-size: 14px;
   line-height: 1;
   padding: 0;
   border-radius: 4px;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: background-color 0.15s ease, opacity 0.15s ease,
+    visibility 0s linear 0.15s;
 }
 
-.tab-close:hover {
+#tabbar .tab:hover .tab-close,
+#tabbar .tab:focus-within .tab-close {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: background-color 0.15s ease, opacity 0.15s ease,
+    visibility 0s linear 0s;
+}
+
+#tabbar .tab-close:hover {
   background: var(--surface-hover);
+  border-color: transparent;
 }
 
-.tab-close:active {
+#tabbar .tab-close:active {
   background: var(--btn-active-bg);
+  border-color: transparent;
 }
 
-#btn-new-tab {
+#tabbar #btn-new-tab {
   width: 28px;
   height: 28px;
   padding: 0;
-  font-size: 16px;
   line-height: 1;
   flex-shrink: 0;
   align-self: center;
@@ -869,19 +973,67 @@ body.zen-mode #explorer {
 #explorer-list {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 4px;
 }
 
+#explorer-list::-webkit-scrollbar,
+#explorer::-webkit-scrollbar {
+  width: 8px;
+}
+
+#explorer-list::-webkit-scrollbar-track,
+#explorer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#explorer-list::-webkit-scrollbar-thumb,
+#explorer::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+#explorer-list::-webkit-scrollbar-thumb:hover,
+#explorer::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+#explorer-list::-webkit-scrollbar-corner,
+#explorer::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .explorer-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   padding: 4px 8px;
   border-radius: 5px;
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--text);
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.explorer-icon {
+  width: 11px;
+  height: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.explorer-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .explorer-item:hover {
@@ -900,8 +1052,64 @@ body.zen-mode #explorer {
 /* ---------- Editor ---------- */
 
 #editor {
+  position: relative;
   flex: 1;
   overflow: hidden;
+}
+
+#editor-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--editor-bg);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+
+#editor-loading.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.15s ease, visibility 0s linear 0s;
+}
+
+#editor-loading .loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#editor-loading .loading-spinner {
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: editor-loading-spin 0.8s linear infinite;
+}
+
+#editor-loading .loading-label {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes editor-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---------- Markdown toolbar ---------- */
