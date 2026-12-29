@@ -181,7 +181,7 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ---
 
-## v1.1.0 — Image Support
+## v1.1.1 — Image Support
 
 **Status:** ✅ Implemented
 
@@ -194,7 +194,7 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ---
 
-## v1.1.1 — PDF Annotation
+## v1.1.2 — PDF Annotation
 
 **Goal:** Make PDF annotations persistent and manageable.
 
@@ -209,7 +209,7 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ---
 
-## v1.1.2 — Document Support
+## v1.1.3 — Document Support
 
 **Goal:** View and do basic editing of document files.
 
@@ -221,7 +221,7 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ---
 
-## v1.1.3 — Excel Support
+## v1.1.4 — Excel Support
 
 **Goal:** View and do basic editing of spreadsheet files.
 

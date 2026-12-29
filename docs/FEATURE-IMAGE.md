@@ -686,6 +686,6 @@ The feature is considered complete when:
 
 * [x] Error handling exists for invalid/unsupported files
 
-* [ ] Feature is manually tested before completion
+* [x] Feature is manually tested before completion
 
 * [x] Related documentation is updated

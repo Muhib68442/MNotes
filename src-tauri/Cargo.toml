@@ -1,6 +1,6 @@
 [package]
 name = "mnote"
-version = "1.1.0"
+version = "1.1.1"
 description = "MNote — a modern, customizable Notepad for Windows"
 authors = ["MNote contributors"]
 edition = "2021"

@@ -50,7 +50,7 @@ import {
   isImagePath,
 } from "./image-view.js";
 
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 
 const appWindow = getCurrentWindow();
 const webview = getCurrentWebview();
