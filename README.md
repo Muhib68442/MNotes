@@ -40,14 +40,16 @@ MNote is also a learning project for practicing **AI Agentic Coding and Developm
 | v0.4 | Themes & Personalization — themes, fonts, editor appearance |
 | v0.5 | Markdown — editing, live preview, split view, export |
 | v0.6 | Developer Features — syntax highlighting, code folding, indentation |
-| v0.7 | Workspace & Recovery — sessions, crash recovery, backups, snippets |
+| v0.7 | PDF Mode — read-only viewer, page navigation, zoom, rotate and annotations |
 | v1.0 | Polished Notepad Pro — production-ready release |
-| v1.1.1 | Image Support — view, annotate, save and export images |
-| v1.1.2 | PDF Support — read-only PDF viewing |
+| v1.1.1 | ✅ Image Support — view, annotate, save and export images (initial public release) |
+| v1.1.2 | PDF Annotation — persistent, manageable PDF annotations |
 | v1.1.3 | Document Support — view and edit .docx files |
 | v1.1.4 | Excel Support — view and edit .xlsx files |
 
-See [docs/VERSION_ROADMAP.md](docs/VERSION_ROADMAP.md) for the detailed, version-by-version roadmap.
+See [documents/VERSION_ROADMAP.md](documents/VERSION_ROADMAP.md) for the detailed, version-by-version roadmap.
+
+The product website lives in [`docs/`](docs/) and is published with GitHub Pages.
 
 ---
 

@@ -1,0 +1,326 @@
+{
+  "product": {
+    "name": "MNotes",
+    "shortName": "MNote",
+    "tagline": "Simple like Notepad. Powerful like a modern editor.",
+    "description": "A modern, customizable notepad for Windows. Everything you love about the classic Notepad, plus tabs, themes, Markdown, developer tools, a PDF viewer and image annotation — fast, offline and responsive even on large files.",
+    "version": "1.1.1",
+    "releaseName": "Image Support",
+    "platform": "Windows 10 / 11 (x64)",
+    "platformShort": "Windows",
+    "author": "Md. Muhibbur Rahman",
+    "github": "https://github.com/Muhib68442/MNote",
+    "githubLabel": "Muhib68442/MNote"
+  },
+  "links": {
+    "github": "https://github.com/Muhib68442/MNote",
+    "installer": "./MNotes%20v1.1.1.exe",
+    "releases": "https://github.com/Muhib68442/MNote/releases/latest",
+    "releaseNotes": "https://github.com/Muhib68442/MNote/releases/tag/v1.1.1"
+  },
+  "download": {
+    "primaryLabel": "Download for Windows",
+    "primaryMeta": "v1.1.1 installer (.exe)",
+    "fileName": "MNotes v1.1.1.exe",
+    "secondaryLabel": "All releases",
+    "secondaryMeta": "Release notes & older versions",
+    "releasesLabel": "GitHub Releases",
+    "releasesMeta": "Notes & older builds",
+    "note": "Free • Offline • No account • No telemetry",
+    "requirements": "Installer file: MNotes v1.1.1.exe • Windows 10 / 11 (x64)"
+  },
+  "nav": [
+    { "label": "Features", "href": "#features" },
+    { "label": "Formats", "href": "#formats" },
+    { "label": "Guide", "href": "#guide" },
+    { "label": "Themes", "href": "#themes" },
+    { "label": "Download", "href": "#download" },
+    { "label": "FAQ", "href": "#faq" }
+  ],
+  "stats": [
+    { "value": "1.1.1", "label": "Latest release" },
+    { "value": "10+", "label": "File types supported" },
+    { "value": "7", "label": "Theme presets" },
+    { "value": "100%", "label": "Offline & private" }
+  ],
+  "whatsNew": {
+    "eyebrow": "What's new",
+    "title": "Fresh in MNotes 1.1.1",
+    "sub": "The first public release ships image annotation, smoother large-file editing and a set of thoughtful UI refinements.",
+    "items": [
+      {
+        "icon": "image",
+        "tag": "New",
+        "title": "Full image mode",
+        "text": "Open JPG, JPEG or PNG files in their own tab. Draw with pen, highlighter or shapes, add text, erase, rotate, mirror and zoom — then save, save a copy, or export with or without annotations."
+      },
+      {
+        "icon": "rocket",
+        "tag": "Performance",
+        "title": "Large-file ready",
+        "text": "Typing stays responsive in big text files thanks to lightweight dirty tracking and counts. Auto-save pauses for documents over about 5 MB so it never freezes mid-edit — press Ctrl+S when you're ready."
+      },
+      {
+        "icon": "tabs",
+        "tag": "Improved",
+        "title": "Drag to reorder tabs",
+        "text": "Grab any tab and drag it into place with a smooth reorder animation. The close button now stays out of the way until you hover or focus a tab."
+      },
+      {
+        "icon": "clock",
+        "tag": "Feedback",
+        "title": "You can see every save",
+        "text": "A Saving… spinner appears in the footer and on the active tab while a write is in progress, and repeated save shortcuts are ignored — so you always know your work is safe."
+      }
+    ],
+    "chips": [
+      "Image annotation & export",
+      "88 MB file tested",
+      "Tab drag-sort",
+      "Save progress indicator",
+      "Inline SVG icons",
+      "Loading states",
+      "Styled scrollbars",
+      "New files default to .txt"
+    ]
+  },
+  "features": [
+    {
+      "icon": "tabs",
+      "title": "Multi-tab editing",
+      "text": "Keep many files open at once. Drag tabs to reorder them with a smooth animation, rename, switch and close without losing your place."
+    },
+    {
+      "icon": "folder",
+      "title": "Built-in file explorer",
+      "text": "Open a folder, create, rename, delete and reveal files in Explorer — right from the sidebar. New files default to .txt."
+    },
+    {
+      "icon": "search",
+      "title": "Find & replace",
+      "text": "Fast search with next / previous, replace, and Go to Line. Everything a text editor should have."
+    },
+    {
+      "icon": "command",
+      "title": "Command palette & bookmarks",
+      "text": "Jump to any action with a fuzzy-searchable palette, drop bookmarks and hop between them without leaving the keyboard."
+    },
+    {
+      "icon": "clock",
+      "title": "Auto-save & recovery",
+      "text": "Debounced auto-save plus untitled-session recovery. Close the app without fear of losing notes — large files switch to manual save with clear progress."
+    },
+    {
+      "icon": "palette",
+      "title": "Themes & personalization",
+      "text": "Light, dark or system with seven hand-tuned presets, a custom accent and fully editable editor colors."
+    },
+    {
+      "icon": "markdown",
+      "title": "Markdown with live preview",
+      "text": "Write .md with syntax highlighting, a live split preview, quick-insert toolbar, GFM tables and task lists — and export to HTML."
+    },
+    {
+      "icon": "braces",
+      "title": "JSON tools",
+      "text": "Open JSON / JSONC / GeoJSON with bracket matching, code folding, pretty-print and error hints."
+    },
+    {
+      "icon": "pdf",
+      "title": "PDF viewer & annotate",
+      "text": "Read PDFs with search, zoom, rotate and page navigation, mark them up with highlighters, pen, text and shapes — then export pages to PNG or JPG."
+    },
+    {
+      "icon": "image",
+      "title": "Image annotation",
+      "text": "Open JPG or PNG, draw, highlight, add text and shapes, erase, rotate, mirror and zoom. Save, save a copy or export — originals stay untouched until you press Save."
+    },
+    {
+      "icon": "leaves",
+      "title": "Bookmarks & Zen mode",
+      "text": "Toggle bookmarks and jump between them, or press F11 for fullscreen Zen mode and pure, distraction-free writing."
+    },
+    {
+      "icon": "rocket",
+      "title": "Fast & large-file friendly",
+      "text": "Native Tauri performance in a compact download. Responsive editing on big text files, a clear Saving… indicator and loading states for heavy views."
+    }
+  ],
+  "formats": [
+    {
+      "ext": ".txt",
+      "name": "Text & Code",
+      "text": "Plain text, source files and notes with line numbers, word wrap, minimap, zoom and live counts.",
+      "accent": "#396cd8"
+    },
+    {
+      "ext": ".md",
+      "name": "Markdown",
+      "text": "Highlighting, live split preview, tables, task lists and one-click export to HTML.",
+      "accent": "#a78bfa"
+    },
+    {
+      "ext": ".json",
+      "name": "JSON",
+      "text": "JSON / JSONC / GeoJSON with folding, bracket matching, error hints and a pretty-print toggle.",
+      "accent": "#34d399"
+    },
+    {
+      "ext": ".pdf",
+      "name": "PDF",
+      "text": "Read-only viewer with search, zoom, rotation and annotation tools; export pages to PNG or JPG.",
+      "accent": "#f97316"
+    },
+    {
+      "ext": ".jpg / .png",
+      "name": "Images",
+      "text": "JPG, JPEG and PNG annotation with pen, highlight, shapes, text, rotate, mirror and export.",
+      "accent": "#ec4899"
+    }
+  ],
+  "formatsNote": "Also opens .jsonc, .geojson and .php as text — or drag supported files straight into the window.",
+  "themes": [
+    { "name": "Classic Light", "mode": "light", "accent": "#396cd8", "bg": "#ffffff", "surface": "#f7f7f7", "text": "#1f1f1f" },
+    { "name": "Sunset", "mode": "light", "accent": "#f97316", "bg": "#fffcf8", "surface": "#f9f5f0", "text": "#2a2218" },
+    { "name": "High Contrast", "mode": "light", "accent": "#d32f2f", "bg": "#ffffff", "surface": "#f2f2f2", "text": "#000000" },
+    { "name": "Classic Dark", "mode": "dark", "accent": "#4f8cff", "bg": "#1e1e1e", "surface": "#2d2d30", "text": "#e0e0e0" },
+    { "name": "Deep Ocean", "mode": "dark", "accent": "#38bdf8", "bg": "#0d1117", "surface": "#161b22", "text": "#e6edf3" },
+    { "name": "Midnight", "mode": "dark", "accent": "#a78bfa", "bg": "#171325", "surface": "#221e30", "text": "#e8e6f0" },
+    { "name": "Forest", "mode": "dark", "accent": "#34d399", "bg": "#101914", "surface": "#172018", "text": "#e0f0e4" }
+  ],
+  "guide": {
+    "eyebrow": "Guide",
+    "title": "Get more out of MNotes",
+    "sub": "A few shortcuts and habits that make everyday editing faster.",
+    "tipsTitle": "Power tips",
+    "shortcutsTitle": "Keyboard shortcuts",
+    "shortcutsNote": "Built into the app — find the full reference any time under Help → Keyboard Shortcuts.",
+    "tips": [
+      {
+        "title": "Keep a folder open in Explorer",
+        "text": "Toggle Explorer, choose a folder and manage files without leaving MNotes. New files created from the sidebar automatically get a .txt extension when you leave off the extension."
+      },
+      {
+        "title": "Edit big files with confidence",
+        "text": "Large documents stay responsive. Auto-save pauses for files over about 5 MB, so press Ctrl+S when you're ready and watch the Saving… indicator in the footer and on the tab."
+      },
+      {
+        "title": "Write Markdown in split view",
+        "text": "Open a .md file, press Ctrl+M for live preview, use the toolbar for quick inserts and Export HTML when you're finished."
+      },
+      {
+        "title": "Mark up images and PDFs",
+        "text": "Use the dedicated toolbars to highlight, draw, add text or shapes, then export pages or images as PNG or JPG. PDF annotations are per session — export the annotated pages to keep them."
+      }
+    ],
+    "shortcuts": [
+      {
+        "title": "File",
+        "rows": [
+          ["New Tab", "Ctrl+T"],
+          ["Open Files", "Ctrl+O"],
+          ["Close Tab", "Ctrl+W"],
+          ["Save", "Ctrl+S"],
+          ["Save As", "Ctrl+Shift+S"]
+        ]
+      },
+      {
+        "title": "Search & Navigation",
+        "rows": [
+          ["Find", "Ctrl+F"],
+          ["Replace", "Ctrl+H"],
+          ["Find Next", "F3"],
+          ["Find Previous", "Shift+F3"],
+          ["Go to Line", "Ctrl+G"],
+          ["Command Palette", "Ctrl+Shift+P"]
+        ]
+      },
+      {
+        "title": "Bookmarks",
+        "rows": [
+          ["Toggle Bookmark", "Ctrl+F2"],
+          ["Next Bookmark", "F2"],
+          ["Previous Bookmark", "Shift+F2"]
+        ]
+      },
+      {
+        "title": "View",
+        "rows": [
+          ["Zoom In", "Ctrl+="],
+          ["Zoom Out", "Ctrl+-"],
+          ["Reset Zoom", "Ctrl+0"],
+          ["Markdown Preview", "Ctrl+M"],
+          ["Zen Mode", "F11"]
+        ]
+      },
+      {
+        "title": "Editing",
+        "rows": [
+          ["Move Line Up / Down", "Alt+↑/↓"],
+          ["Delete Line", "Shift+Ctrl+K"],
+          ["Select Next Occurrence", "Ctrl+D"],
+          ["Toggle Comment", "Ctrl+/"],
+          ["Insert Blank Line", "Ctrl+Enter"]
+        ]
+      },
+      {
+        "title": "General",
+        "rows": [
+          ["Undo", "Ctrl+Z"],
+          ["Redo", "Ctrl+Y"],
+          ["Select All", "Ctrl+A"]
+        ]
+      }
+    ],
+    "extra": "In PDF and Image tabs: Ctrl+Z / Ctrl+Y undo and redo, Ctrl+= / Ctrl+- / Ctrl+0 zoom, Ctrl+G jumps to a page (PDF), and Ctrl+S saves the current image."
+  },
+  "about": {
+    "eyebrow": "Why MNotes",
+    "title": "Classic Notepad, thoughtfully upgraded",
+    "text": "MNotes keeps the simplicity you already know while adding the tools a modern editor should have. It's built in the open — a real project used to practice AI-assisted software development, growing one release at a time.",
+    "points": [
+      "Free to download and use",
+      "Works fully offline — your files stay on your PC",
+      "Actively developed, release by release"
+    ]
+  },
+  "faq": [
+    {
+      "q": "Is MNotes really free?",
+      "a": "Yes. MNotes is free to download and use, with no account and no telemetry. The source code lives on GitHub and the project grows one release at a time."
+    },
+    {
+      "q": "Which platforms are supported?",
+      "a": "Windows 10 and 11 (x64) today. macOS, Linux and mobile are on the longer-term roadmap."
+    },
+    {
+      "q": "Can MNotes handle large files?",
+      "a": "Yes. Editing is optimized for large text files, with lightweight dirty tracking and counters. Auto-save pauses for documents over about 5 MB so it won't rewrite a huge file in the background — press Ctrl+S and the footer and tab show saving progress. It has been tested with an 88 MB text file."
+    },
+    {
+      "q": "Are PDF annotations saved?",
+      "a": "Not yet. In v1.1.1 PDF annotations last for the current session, so export annotated pages as PNG or JPG if you want to keep them. Saving annotations is planned for v1.1.2."
+    },
+    {
+      "q": "Does editing an image overwrite the original?",
+      "a": "Not until you choose Save (Ctrl+S). Use Save As, Save Copy, or Export with or without annotations to keep the original file untouched."
+    },
+    {
+      "q": "What file types can I open?",
+      "a": "Text and code (.txt, .md, .json, .jsonc, .geojson, .php), PDF documents, and images (.jpg, .jpeg, .png). You can also drag and drop supported files into the window."
+    },
+    {
+      "q": "Do I need an internet connection?",
+      "a": "No. Everything runs locally and offline. Your files and notes never leave your machine."
+    },
+    {
+      "q": "Can I customize the look?",
+      "a": "Absolutely. Pick one of seven presets, choose a custom accent color, or set the editor background, text, selection and active-line colors exactly how you like them."
+    }
+  ],
+  "footer": {
+    "tagline": "A modern notepad for Windows.",
+    "builtWith": "Built with Tauri, Rust, HTML, CSS & JavaScript.",
+    "finePrint": "Free • Offline • No account • No telemetry"
+  }
+}
