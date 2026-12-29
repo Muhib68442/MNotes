@@ -16,6 +16,7 @@ export const ANNOTATION_COLORS = [
 ];
 
 export const ANNOTATION_TOOL_LABELS = {
+  select: "Select",
   highlight: "Highlighter",
   pen: "Pen / Brush",
   text: "Text",
@@ -275,7 +276,9 @@ export function createAnnotationController() {
     const pt = currentPoint(event);
     const page = pageOf(event);
     activePage = page;
-    if (tool === "pen" || tool === "highlight") {
+    if (tool === "select") {
+      return;
+    } else if (tool === "pen" || tool === "highlight") {
       activeShape = { page, kind: tool, points: [pt], width: strokeWidth };
       if (tool === "highlight") {
         activeShape.width = Math.max(14, strokeWidth * 6);
@@ -284,7 +287,7 @@ export function createAnnotationController() {
     } else if (tool === "line" || tool === "arrow") {
       activeShape = { page, kind: tool, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
     } else if (tool === "rect" || tool === "circle") {
-      activeShape = { page, kind: tool, x: pt.x, y: pt.y, w: 0, h: 0 };
+      activeShape = { page, kind: tool, x: pt.x, y: pt.y, w: 0, h: 0, startX: pt.x, startY: pt.y };
     } else if (tool === "text") {
       if (textInput) return;
       const size = Math.max(14, strokeWidth * 4);
@@ -361,8 +364,10 @@ export function createAnnotationController() {
 
   function onPointerDown(e) {
     if (!container) return;
+    if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+    if (e.button !== 0) return; // middle/right button: pan/context, never draw
     const t = e.target;
-    if (!(t && t.classList && t.classList.contains("pdf-annot-canvas"))) return;
+    if (!(t && t.classList && (t.classList.contains("pdf-annot-canvas") || t.classList.contains("img-annot-canvas")))) return;
     if (textInput) closeTextInput(true);
     e.preventDefault();
     try {
@@ -398,11 +403,23 @@ export function createAnnotationController() {
       sh.y2 = y2;
       drawPage(sh.page);
     } else if (sh.kind === "rect" || sh.kind === "circle") {
-      const r = rr(sh.x, sh.y, pt.x, pt.y);
-      sh.x = r.x;
-      sh.y = r.y;
-      sh.w = r.w;
-      sh.h = r.h;
+      if (e.shiftKey) {
+        let dx = pt.x - sh.startX;
+        let dy = pt.y - sh.startY;
+        const s = Math.max(Math.abs(dx), Math.abs(dy)) || 1;
+        dx = Math.sign(dx) * s;
+        dy = Math.sign(dy) * s;
+        sh.x = sh.startX;
+        sh.y = sh.startY;
+        sh.w = dx;
+        sh.h = dy;
+      } else {
+        const r = rr(sh.x, sh.y, pt.x, pt.y);
+        sh.x = r.x;
+        sh.y = r.y;
+        sh.w = r.w;
+        sh.h = r.h;
+      }
       drawPage(sh.page);
     }
   }
@@ -606,6 +623,20 @@ export function createAnnotationController() {
       containerEl.addEventListener("pointermove", onPointerMove);
       containerEl.addEventListener("pointerup", onPointerUp);
       containerEl.addEventListener("pointercancel", onPointerUp);
+      draw();
+    },
+    detach: () => {
+      if (!container) return;
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("pointermove", onPointerMove);
+      container.removeEventListener("pointerup", onPointerUp);
+      container.removeEventListener("pointercancel", onPointerUp);
+      container = null;
+    },
+    /** Mutate every annotation's geometry in place (used for rotate / mirror). */
+    transformShapes: (fn) => {
+      if (typeof fn !== "function") return;
+      for (const sh of annotations) fn(sh);
       draw();
     },
     updateTransform: (tr) => {

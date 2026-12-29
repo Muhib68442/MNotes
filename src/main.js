@@ -39,14 +39,31 @@ import {
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import appLogo from "./assets/logo.png";
 import { initPDFModule, activatePdfTab, deactivatePdfTab, releasePdfTab } from "./pdf-view.js";
+import {
+  initImageView,
+  activateImageTab,
+  deactivateImageTab,
+  releaseImageTab,
+  saveCurrentImage,
+  saveImageAs,
+  isImagePath,
+} from "./image-view.js";
 
-const APP_VERSION = "0.7.0";
+const APP_VERSION = "1.1.0";
 
 const appWindow = getCurrentWindow();
 const webview = getCurrentWebview();
 
 const TEXT_FILTERS = [
   { name: "Text Files", extensions: ["txt"] },
+  { name: "All Files", extensions: ["*"] },
+];
+
+const IMAGE_FILTERS = [{ name: "Images", extensions: ["jpg", "jpeg", "png"] }];
+
+const OPEN_FILTERS = [
+  { name: "Text Files", extensions: ["txt"] },
+  { name: "Images", extensions: ["jpg", "jpeg", "png"] },
   { name: "All Files", extensions: ["*"] },
 ];
 
@@ -1011,6 +1028,7 @@ function getDoc() {
 }
 
 function isDirty(tab) {
+  if (tab?.image?.dirty) return true;
   return !tab || tab.state.doc.toString() !== tab.savedContent;
 }
 
@@ -1031,6 +1049,7 @@ function createTab({
   isMd = null,
   isJson = null,
   isPdf = null,
+  isImage = null,
 } = {}) {
   const spacesCompartment = new Compartment();
   const wrapCompartment = new Compartment();
@@ -1039,6 +1058,7 @@ function createTab({
   const md = isMd ?? isMarkdownPath(path);
   const json = isJson ?? isJsonPath(path);
   const pdf = isPdf ?? (path ? path.toLowerCase().endsWith(".pdf") : false);
+  const image = isImage ?? (path ? isImagePath(path) : false);
 const tab = {
   id: nextId++,
   unsavedId: unsavedId || (path ? null : `u-${nextId}-${Date.now().toString(36)}`),
@@ -1048,6 +1068,7 @@ const tab = {
   isMd: md,
   isJson: json,
   isPdf: pdf,
+  isImage: image,
   jsonPretty: false,
   savedContent: content,
     bookmarks: [],
@@ -1102,13 +1123,23 @@ function activateTab(id) {
   }
   activeId = id;
   if (tab.isPdf) {
+    deactivateImageTab();
     activatePdfTab(tab);
     renderTabs();
     updateTitle();
     applyPreviewUI();
     return;
   }
+  if (tab.isImage) {
+    deactivatePdfTab();
+    activateImageTab(tab);
+    renderTabs();
+    updateTitle();
+    applyPreviewUI();
+    return;
+  }
   deactivatePdfTab();
+  deactivateImageTab();
   view.setState(tab.state);
   if (tab.scrollTop) view.scrollDOM.scrollTop = tab.scrollTop;
   if (tab.scrollLeft) view.scrollDOM.scrollLeft = tab.scrollLeft;
@@ -1140,6 +1171,7 @@ async function closeTab(id) {
   clearTimeout(tab.autosaveTimer);
   clearTimeout(tab.untitledTimer);
   if (tab.isPdf) releasePdfTab(tab);
+  if (tab.isImage) releaseImageTab(tab);
   if (!tab.path) deleteUnsavedSession(tab);
   const idx = tabs.indexOf(tab);
   tabs.splice(idx, 1);
@@ -1282,7 +1314,7 @@ function scheduleUntitledPersist(tab) {
 }
 
 async function autosave(tab) {
-  if (!tab.path || !isDirty(tab)) return;
+  if (!tab.path || tab.isImage || tab.isPdf || !isDirty(tab)) return;
   const content = tab.state.doc.toString();
   try {
     await invoke("write_text_file", { path: tab.path, content });
@@ -1310,6 +1342,12 @@ async function openFileByPath(path, silent = false) {
       invoke("add_recent_file", { path }).catch(() => {});
       return;
     }
+    if (isImagePath(path)) {
+      const tab = createTab({ path, isImage: true });
+      invoke("add_recent_file", { path }).catch(() => {});
+      refreshRecentMenu();
+      return;
+    }
     const content = await invoke("read_text_file", { path });
     createTab({ path, content });
     invoke("add_recent_file", { path }).catch(() => {});
@@ -1322,7 +1360,7 @@ async function openFileByPath(path, silent = false) {
 }
 
 async function openFilesFromDialog() {
-  const selected = await openDialog({ multiple: true, filters: TEXT_FILTERS });
+  const selected = await openDialog({ multiple: true, filters: OPEN_FILTERS });
   if (!selected) return;
   const paths = Array.isArray(selected) ? selected : [selected];
   for (const p of paths) {
@@ -1370,6 +1408,10 @@ async function saveToPath(tab, path) {
 async function saveCurrent() {
   const tab = getActiveTab();
   if (!tab) return;
+  if (tab.isImage) {
+    await saveCurrentImage();
+    return;
+  }
   if (tab.path) {
     await saveToPath(tab, tab.path);
   } else {
@@ -1380,6 +1422,10 @@ async function saveCurrent() {
 async function saveAsCurrent() {
   const tab = getActiveTab();
   if (!tab) return;
+  if (tab.isImage) {
+    await saveImageAs();
+    return;
+  }
   const selected = await saveDialog({
     defaultPath: tab.path ?? "untitled.txt",
     filters: TEXT_FILTERS,
@@ -1389,6 +1435,9 @@ async function saveAsCurrent() {
 }
 
 async function saveTab(tab) {
+  if (tab.isImage) {
+    return saveCurrentImage(tab);
+  }
   if (tab.path) {
     return saveToPath(tab, tab.path);
   }
@@ -3101,4 +3150,29 @@ initPDFModule({
       filters: [{ name: ext.toUpperCase() + " File", extensions: [ext] }],
     }),
   pickFolder: async () => openDialog({ directory: true }),
+});
+
+initImageView({
+  tabs,
+  activeId,
+  onOpenImage: async () => {
+    const selected = await openDialog({
+      multiple: true,
+      filters: IMAGE_FILTERS,
+    });
+    if (!selected) return;
+    const paths = Array.isArray(selected) ? selected : [selected];
+    for (const p of paths) await openFileByPath(p);
+  },
+  savePath: (name, filters) =>
+    saveDialog({ defaultPath: name, filters }),
+  onImageDirty: () => {
+    renderTabs();
+    updateTitle();
+  },
+  onImageSaved: () => {
+    renderTabs();
+    updateTitle();
+    refreshRecentMenu();
+  },
 });

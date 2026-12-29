@@ -393,7 +393,7 @@ document.addEventListener(
     pdfWheelSign = dy < 0 ? -1 : 1;
     pdfWheelAcc += dy;
     if (Math.abs(pdfWheelAcc) >= 30) {
-      pdfZoomBy(Math.exp(pdfWheelAcc * 0.001484)); // 100px notch ~ 1.16x
+      pdfZoomBy(Math.exp(-pdfWheelAcc * 0.001484)); // 100px notch ~ 1.16x
       pdfWheelAcc = 0;
     }
   },

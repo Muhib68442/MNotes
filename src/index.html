@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MNotes</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="image-view.css" />
   </head>
 
   <body>
@@ -205,6 +206,99 @@
         <button type="button" id="btn-pdf-export-annot" title="Toggle annotations in export">Annot: On</button>
       </div>
 
+      <div id="image-toolbar" class="hidden">
+        <div class="img-seg">
+          <button type="button" id="btn-img-open" title="Open image via dialog">Open Image</button>
+        </div>
+        <div class="img-seg">
+          <button type="button" id="img-tool-select" class="img-tool-pick" title="Select (no drawing)">Select</button>
+          <button type="button" id="img-tool-pen" class="img-tool-pick" title="Pen / Brush">Pen</button>
+          <button type="button" id="img-tool-highlight" class="img-tool-pick" title="Highlighter">Highlight</button>
+          <button type="button" id="img-tool-text" class="img-tool-pick" title="Text">Text</button>
+          <button type="button" id="img-tool-eraser" class="img-tool-pick" title="Eraser">Eraser</button>
+        </div>
+        <div class="img-dd">
+          <button type="button" class="img-tool-btn img-dd-trigger" id="img-tool-shapes" title="Shapes">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="1.5" y1="13.5" x2="14.5" y2="4.5"/>
+              <rect x="8.5" y="1.2" width="6.3" height="4.8"/>
+              <circle cx="3.2" cy="4.8" r="2.4"/>
+            </svg>
+          </button>
+          <div class="img-dd-menu">
+            <button type="button" id="img-tool-line" class="img-shape-item" title="Line">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="1" y1="15" x2="15" y2="1"/></svg>
+              Line
+            </button>
+            <button type="button" id="img-tool-rect" class="img-shape-item" title="Rectangle">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9"/></svg>
+              Rectangle
+            </button>
+            <button type="button" id="img-tool-circle" class="img-shape-item" title="Circle">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="8" cy="8" rx="6.5" ry="4.8"/></svg>
+              Circle
+            </button>
+            <button type="button" id="img-tool-arrow" class="img-shape-item" title="Arrow">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 15 L13 3"/><path d="M6 3 h7 v7"/></svg>
+              Arrow
+            </button>
+          </div>
+        </div>
+        <div class="img-dd">
+          <button type="button" class="img-tool-btn img-dd-trigger" id="img-tool-color-btn" title="Color">
+            <span class="img-current-color" id="img-current-color"></span>
+          </button>
+          <div class="img-dd-menu img-color-menu">
+            <button type="button" class="img-swatch" data-color="#ff5252" title="Red" style="background:#ff5252"></button>
+            <button type="button" class="img-swatch" data-color="#ff9800" title="Orange" style="background:#ff9800"></button>
+            <button type="button" class="img-swatch" data-color="#ffd600" title="Yellow" style="background:#ffd600"></button>
+            <button type="button" class="img-swatch" data-color="#4caf50" title="Green" style="background:#4caf50"></button>
+            <button type="button" class="img-swatch" data-color="#2196f3" title="Blue" style="background:#2196f3"></button>
+            <button type="button" class="img-swatch" data-color="#9c27b0" title="Purple" style="background:#9c27b0"></button>
+            <button type="button" class="img-swatch" data-color="#8d6e63" title="Brown" style="background:#8d6e63"></button>
+            <button type="button" class="img-swatch" data-color="#212121" title="Black" style="background:#212121"></button>
+          </div>
+        </div>
+        <div class="img-seg">
+          <button type="button" id="btn-img-width-down" title="Thinner strokes">&#x2212;</button>
+          <span id="img-width-value">3</span>
+          <button type="button" id="btn-img-width-up" title="Thicker strokes">+</button>
+        </div>
+        <div class="img-seg">
+          <button type="button" id="btn-img-undo" title="Undo (Ctrl+Z)">Undo</button>
+          <button type="button" id="btn-img-redo" title="Redo (Ctrl+Y)">Redo</button>
+          <button type="button" id="btn-img-clear" title="Clear all annotations">Clear</button>
+        </div>
+        <div class="img-seg">
+          <button type="button" id="btn-img-rotate-ccw" title="Rotate 90deg counter-clockwise">&#x27F2;</button>
+          <button type="button" id="btn-img-rotate-cw" title="Rotate 90deg clockwise">&#x27F3;</button>
+          <button type="button" id="btn-img-mirror" title="Mirror horizontally">&#x2194;</button>
+        </div>
+        <div class="img-seg">
+          <button type="button" id="btn-img-zoom-out" title="Zoom out (Ctrl+-)">&#x2212;</button>
+          <span id="img-zoom">100%</span>
+          <button type="button" id="btn-img-zoom-in" title="Zoom in (Ctrl+=)">+</button>
+          <button type="button" id="btn-img-fit" title="Fit to view">Fit</button>
+          <button type="button" id="btn-img-zoom-100" title="Actual size (Ctrl+0)">100%</button>
+        </div>
+        <div class="img-seg">
+          <button type="button" id="btn-img-save" title="Save image (Ctrl+S)">Save</button>
+          <button type="button" id="btn-img-save-as" title="Save As (Ctrl+Shift+S)">Save As</button>
+          <button type="button" id="btn-img-save-copy" title="Save As Copy (keep editing original)">Save Copy</button>
+        </div>
+        <div class="img-dd">
+          <button type="button" class="img-tool-btn img-dd-trigger" id="btn-img-export" title="Export">Export &#x25BE;</button>
+          <div class="img-dd-menu img-export-menu">
+            <div class="img-menu-title">With Annotations</div>
+            <button type="button" id="img-export-with-png">PNG&#8230;</button>
+            <button type="button" id="img-export-with-jpg">JPG / JPEG&#8230;</button>
+            <div class="img-menu-title">Without Annotations</div>
+            <button type="button" id="img-export-wo-png">PNG&#8230;</button>
+            <button type="button" id="img-export-wo-jpg">JPG / JPEG&#8230;</button>
+          </div>
+        </div>
+      </div>
+
       <div id="main-area">
         <aside id="explorer" class="collapsed">
           <div id="explorer-header">
@@ -252,6 +346,10 @@
               <button type="button" id="btn-pdf-zoom-100" title="Reset zoom (Ctrl+0)">100%</button>
             </div>
           </div>
+        </div>
+        <div id="image-status">
+          <span id="img-status-file" title="">—</span>
+          <span id="img-status-size" title="">—</span>
         </div>
         <div id="editor-status">
           <span id="status-line">1 line</span>

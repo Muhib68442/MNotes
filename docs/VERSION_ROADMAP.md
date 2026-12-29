@@ -183,6 +183,8 @@ The roadmap is progressive. Each version builds on the previous one, and feature
 
 ## v1.1.0 — Image Support
 
+**Status:** ✅ Implemented
+
 **Goal:** View image files directly inside MNote.
 
 **Features**
